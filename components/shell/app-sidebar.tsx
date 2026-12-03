@@ -41,6 +41,7 @@ export async function AppSidebar({ session }: { session: Session }) {
         { href: "/eventos", label: "Eventos de cobro", icon: "eventos" },
         { href: "/jugadores", label: "Jugadores", icon: "jugadores" },
         { href: "/tesorero/mora", label: "Mora", icon: "mora" },
+        { href: "/tesorero/recordatorios", label: "Recordatorios", icon: "recordatorios" },
         { href: "/tesorero/acuerdos", label: "Acuerdos", icon: "acuerdos" },
         { href: "/tesorero/conciliacion", label: "Conciliación", icon: "conciliacion" },
         { href: "/egresos", label: "Egresos", icon: "egresos" },

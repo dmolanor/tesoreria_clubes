@@ -9,8 +9,19 @@ describe("mensajeGrupalMora", () => {
         { nombre: "Camila Ruiz", deudas: ["Mensualidad julio", "Team fee"] },
         { nombre: "Mateo López", deudas: ["Póliza"] },
       ]),
+    ).toBe(`Élite, pendientes al ${formatFecha("2026-09-30", true)}:\n@Camila Ruiz: Mens. jul, Team fee\n@Mateo López: Póliza`)
+  })
+
+  it("no repite la categoría dentro de cada deuda, usa comas y abrevia meses largos", () => {
+    expect(
+      mensajeGrupalMora("Élite", "2026-12-03", [
+        {
+          nombre: "Ana María Ramírez",
+          deudas: ["Mensualidad julio · Élite", "Mensualidad septiembre · Élite", "Team fee · Torneo Nacional Élite", "Afiliación liga 2026"],
+        },
+      ]),
     ).toBe(
-      `Élite, pendientes al ${formatFecha("2026-09-30", true)}:\n@Camila Ruiz: Mensualidad julio, Team fee\n@Mateo López: Póliza`,
+      `Élite, pendientes al ${formatFecha("2026-12-03", true)}:\n@Ana María Ramírez: Mens. jul, Mens. sept, Team fee, Torneo Nacional, Afiliación liga 2026`,
     )
   })
 })

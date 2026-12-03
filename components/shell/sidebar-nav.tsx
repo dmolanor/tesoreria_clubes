@@ -2,20 +2,21 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { CalendarDays, FileCheck2, Handshake, Home, Scale, Settings, Users, Wallet } from "lucide-react"
+import { Bell, CalendarDays, FileCheck2, Handshake, Home, Scale, Settings, Users, Wallet } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export interface NavItem {
   href: string
   label: string
   badge?: number
-  icon?: "home" | "comprobantes" | "mora" | "acuerdos" | "conciliacion" | "eventos" | "jugadores" | "settings" | "egresos"
+  icon?: "home" | "comprobantes" | "mora" | "recordatorios" | "acuerdos" | "conciliacion" | "eventos" | "jugadores" | "settings" | "egresos"
 }
 
 const ICONS = {
   home: Home,
   comprobantes: FileCheck2,
   mora: Wallet,
+  recordatorios: Bell,
   acuerdos: Handshake,
   conciliacion: Scale,
   eventos: CalendarDays,
