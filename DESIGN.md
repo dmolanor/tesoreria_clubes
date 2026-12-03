@@ -76,10 +76,10 @@ Dirección visual: **Deportivo Técnico** (nítido, fresco, financiero). Prepara
 
 ## 4. Tipografía y Tratamiento Financiero
 
-Dos familias complementarias: una sans geométrica/técnica para lectura y una monospace estricta para datos numéricos.
+Una sola familia para todo: la sans carga también los números, porque sus dígitos ya son tabulares.
 
 - **UI y Texto:** `IBM Plex Sans` (pesos `400`, `500`, `600`, `700`). Prohibido usar `Inter` por defecto o fuentes *serif* decorativas.
-- **Datos y Dinero:** `IBM Plex Mono` (o `font-variant-numeric: tabular-nums` obligatorio en todo número).
+- **Datos y Dinero:** la misma `IBM Plex Sans` con `font-variant-numeric: tabular-nums` obligatorio en todo número. Sus dígitos ya son de ancho uniforme y su cero es limpio: no se usa mono (IBM Plex Mono y JetBrains Mono dibujan un punto dentro del cero, y ese punto ensucia los montos).
 
 ### Escala Tipográfica
 

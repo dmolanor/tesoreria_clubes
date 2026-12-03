@@ -8,7 +8,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-mono: var(--font-plex-mono, ui-monospace, monospace);
+  --font-mono: var(--font-sans);
   --font-heading: var(--font-sans);
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -127,9 +127,8 @@
   color: var(--ink-secondary);
 }
 
-/* Dinero, porcentajes y fechas: mono tabular, alineado a la derecha donde se usa */
+/* Dinero y porcentajes: la misma sans con dígitos tabulares (Plex Sans ya trae dígitos de ancho uniforme y un cero limpio, sin punto ni raya). */
 .money {
-  font-family: var(--font-plex-mono, ui-monospace, monospace);
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
 }
