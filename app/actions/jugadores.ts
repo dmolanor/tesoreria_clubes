@@ -34,15 +34,21 @@ export async function cambiarEstadoAction(
   })
 }
 
-/** Multi-rol: agrega o quita un rol del arreglo `miembros.roles`. */
+/** Multi-rol: agrega o quita un rol del arreglo `miembros.roles`. Una persona puede tener los tres roles a la vez. */
 export async function setRolAction(miembroId: string, rol: Rol, activo: boolean): Promise<ActionResult> {
   return runAction(async () => {
     const s = await requireRole("administrativo")
-    const m = check(await s.supabase.from("miembros").select("roles").eq("id", miembroId).single())
+    const m = check(await s.supabase.from("miembros").select("roles, club_id").eq("id", miembroId).eq("club_id", s.club_id).single())
     const actuales = m?.roles ?? []
     const roles = activo ? [...new Set([...actuales, rol])] : actuales.filter((r) => r !== rol)
     if (roles.length === 0) throw new DomainError("Un miembro debe conservar al menos un rol")
-    check(await s.supabase.from("miembros").update({ roles }).eq("id", miembroId))
+    if (!activo && rol === "administrativo" && actuales.includes("administrativo")) {
+      const admins = check(
+        await s.supabase.from("miembros").select("id").eq("club_id", s.club_id).contains("roles", ["administrativo"]).neq("estado", "retirado"),
+      )
+      if ((admins?.length ?? 0) <= 1) throw new DomainError("Debe quedar al menos un administrador en el club")
+    }
+    check(await s.supabase.from("miembros").update({ roles }).eq("id", miembroId).eq("club_id", s.club_id))
   })
 }
 

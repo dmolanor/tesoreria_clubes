@@ -10,6 +10,8 @@ export function CopiarMensaje({ texto }: { texto: string }) {
   return (
     <Button
       variant="outline"
+      size="sm"
+      className="shrink-0"
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(texto)

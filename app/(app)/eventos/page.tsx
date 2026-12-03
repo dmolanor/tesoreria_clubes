@@ -3,7 +3,6 @@ import { pageSession } from "@/lib/auth/page"
 import { alcanceLabel, categoriasDelClub, eventosDelClub, opcionesJugadores, progresoEventos, type Progreso } from "@/lib/db/admin"
 import { formatCOP, formatFecha } from "@/lib/format"
 import { TIPO_COBRO_LABEL, type EventoCobro } from "@/lib/db/types"
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table"
 import { ProgressBar } from "@/components/progress-bar"
 import { NuevoEvento } from "@/components/admin/nuevo-evento"
@@ -27,7 +26,8 @@ const COLUMNAS: SortColumns<Fila> = {
 }
 
 export default async function EventosPage(props: PageProps<"/eventos">) {
-  const s = await pageSession("administrativo")
+  const s = await pageSession("administrativo", "tesorero")
+  const esAdmin = s.roles.includes("administrativo")
   const orden = parseSort(await props.searchParams, COLUMNAS)
   const sb = s.supabase
   const [eventos, progreso, jugadores, categorias] = await Promise.all([
@@ -53,15 +53,15 @@ export default async function EventosPage(props: PageProps<"/eventos">) {
   )
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Eventos de cobro</CardTitle>
-          <CardAction>
-            <NuevoEvento jugadores={jugadores} categorias={categorias} />
-          </CardAction>
-        </CardHeader>
-        <CardContent className="overflow-x-auto">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-ink">Eventos de cobro</h1>
+          <p className="mt-0.5 text-sm text-ink-secondary">Activos primero, por vencimiento</p>
+        </div>
+        {esAdmin ? <NuevoEvento jugadores={jugadores} categorias={categorias} /> : null}
+      </div>
+      <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -80,22 +80,20 @@ export default async function EventosPage(props: PageProps<"/eventos">) {
                       <Link href={`/eventos/${e.id}`} className="font-medium hover:underline">
                         {e.nombre}
                       </Link>
-                      <span className="ml-2 text-[13px] text-muted-foreground">
-                        {TIPO_COBRO_LABEL[e.tipo]}
-                        {e.estado === "cancelado" ? " · cancelado" : ""}
-                      </span>
+                      <span className="ml-2 rounded-md bg-subtle px-1.5 py-0.5 text-xs font-medium text-ink-secondary">{TIPO_COBRO_LABEL[e.tipo]}</span>
+                      {e.estado === "cancelado" ? <span className="ml-1.5 rounded-md bg-warn-soft px-1.5 py-0.5 text-xs font-medium text-warn">Cancelado</span> : null}
                     </TableCell>
-                    <TableCell>{alcance}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatCOP(Number(e.monto))}</TableCell>
-                    <TableCell>{formatFecha(e.fecha_limite, true)}</TableCell>
+                    <TableCell className="text-ink-secondary">{alcance}</TableCell>
+                    <TableCell className="money text-right font-medium">{formatCOP(Number(e.monto))}</TableCell>
+                    <TableCell className="money text-ink-muted">{formatFecha(e.fecha_limite, true)}</TableCell>
                     <TableCell>{e.estado === "activo" && p ? <ProgressBar value={p.pagadas} committed={p.con_acuerdo} total={p.total} /> : "—"}</TableCell>
                   </TableRow>
                 )
               })}
             </TableBody>
           </Table>
-        </CardContent>
-      </Card>
+      </div>
+      <hr className="border-border" />
       <ActivityPanel tipos={["evento_cobro_creado", "evento_cobro_cancelado"]} />
     </div>
   )

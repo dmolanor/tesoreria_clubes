@@ -1,11 +1,14 @@
 import Link from "next/link"
 import type { ComprobantePendiente } from "@/lib/db/tesoreria"
-import { formatCOP, formatFecha } from "@/lib/format"
+import { diaLocal, formatCOP, formatFecha } from "@/lib/format"
 import { ActionButton } from "@/components/action-button"
 import { Button } from "@/components/ui/button"
+import { JugadorAvatar } from "@/components/jugador-avatar"
 import { aceptarPropuestaAction } from "@/app/actions/comprobantes"
 
-/** Bandeja: cada fila trae la propuesta del motor y se acepta en 1 clic. */
+const CANAL_LABEL: Record<string, string> = { whatsapp: "WhatsApp", wompi: "Wompi" }
+
+/** Bandeja escaneable: nombre y monto total en los extremos de cada unidad, destinos alineados a ese borde. */
 export function PendientesList({
   items,
   reglas,
@@ -25,42 +28,60 @@ export function PendientesList({
       {visibles.map((c) => {
         const evento = (oid: string | null) =>
           oid ? (c.pendientes.find((p) => p.obligacion_id === oid)?.evento ?? "?") : "Saldo a favor"
+        const subidoDistinto = diaLocal(c.created_at) !== c.fecha_pago.slice(0, 10)
         return (
-          <li key={c.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-[15px] font-semibold">
-                {c.miembro} · <span className="tabular-nums">{formatCOP(c.monto)}</span>
-              </p>
-              <p className="text-[13px] text-muted-foreground">
-                Pagó el {formatFecha(c.fecha_pago)} · subido el {formatFecha(c.created_at)}
-                {c.canal !== "manual" ? ` · por ${c.canal === "whatsapp" ? "WhatsApp" : "Wompi"}` : ""}
-              </p>
-              {c.revision.requiere ? (
-                <p className="mt-0.5 text-[13px] font-medium text-warn">Requiere tu revisión ({c.revision.motivos.join(" · ")})</p>
-              ) : null}
-              <ul className="mt-1 space-y-0.5 text-[13px]">
-                {c.propuesta.lineas.map((l, i) => (
-                  <li key={i}>
-                    → {evento(l.obligacion_id)}: <span className="font-medium tabular-nums">{formatCOP(l.monto_aplicado)}</span>
-                    {l.regla_aplicada ? <span className="text-muted-foreground"> ({reglas.get(l.regla_aplicada)})</span> : null}
-                  </li>
-                ))}
-              </ul>
+          <li key={c.id} className="py-3">
+            <div className="flex items-start gap-3">
+              <JugadorAvatar nombre={c.miembro} className="mt-0.5 size-9 text-[13px]" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-4">
+                  <p className="truncate text-[15px] font-semibold text-ink">{c.miembro}</p>
+                  <p className="money shrink-0 text-[15px] font-bold text-ink">{formatCOP(c.monto)}</p>
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-secondary">
+                  <span className="money">Pagó el {formatFecha(c.fecha_pago, true)}</span>
+                  {subidoDistinto ? <span className="money text-ink-muted">Subido el {formatFecha(c.created_at, true)}</span> : null}
+                  {CANAL_LABEL[c.canal] ? (
+                    <span className="rounded-md bg-subtle px-1.5 py-0.5 text-xs font-medium text-ink-secondary">{CANAL_LABEL[c.canal]}</span>
+                  ) : null}
+                  {c.revision.requiere ? (
+                    <span className="rounded-md bg-warn-soft px-1.5 py-0.5 text-xs font-medium text-warn">Requiere revisión</span>
+                  ) : null}
+                </div>
+                {c.revision.requiere ? <p className="mt-1 text-[13px] text-warn">{c.revision.motivos.join(", ")}</p> : null}
+              </div>
             </div>
-            <div className="flex shrink-0 gap-2">
-              <Button asChild variant="outline">
-                <Link href={`/tesorero/comprobantes/${c.id}`}>Revisar</Link>
-              </Button>
-              <ActionButton action={aceptarPropuestaAction.bind(null, c.id)} className="bg-raza text-white hover:bg-raza/90">
-                Aceptar
-              </ActionButton>
+
+            {c.propuesta.lineas.length ? (
+              <ul className="mt-2 space-y-1 pl-12">
+                {c.propuesta.lineas.map((l, i) => {
+                  const regla = l.regla_aplicada ? reglas.get(l.regla_aplicada) : null
+                  return (
+                    <li key={i} className="flex items-baseline justify-between gap-4" title={regla ? `Regla: ${regla}` : undefined}>
+                      <span className="min-w-0 truncate text-[13px] text-ink-secondary">{evento(l.obligacion_id)}</span>
+                      <span className="money shrink-0 text-[13px] font-medium text-ink">{formatCOP(l.monto_aplicado)}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            ) : null}
+
+            <div className="mt-2 flex flex-wrap items-center justify-end gap-3 pl-12">
+              <div className="flex shrink-0 gap-2">
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/tesorero/comprobantes/${c.id}`}>Revisar</Link>
+                </Button>
+                <ActionButton action={aceptarPropuestaAction.bind(null, c.id)} size="sm">
+                  Aceptar
+                </ActionButton>
+              </div>
             </div>
           </li>
         )
       })}
       {limit && items.length > limit && !hideMore ? (
         <li className="pt-3 text-[13px]">
-          <Link href="/tesorero/comprobantes" className="underline underline-offset-2">
+          <Link href="/tesorero/comprobantes" className="font-medium text-club hover:underline">
             Ver los {items.length} pendientes
           </Link>
         </li>

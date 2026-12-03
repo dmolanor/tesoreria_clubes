@@ -2,9 +2,11 @@ import Link from "next/link"
 import { pageSession } from "@/lib/auth/page"
 import { bandeja, reglasDelClub } from "@/lib/db/tesoreria"
 import { formatCOP, formatFecha } from "@/lib/format"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { PendientesList } from "@/components/tesorero/pendientes-list"
+import { JugadorAvatar } from "@/components/jugador-avatar"
+import { ComprobantesWorkspace, type DetalleComprobante } from "@/components/tesorero/comprobantes-workspace"
+import { estadosDeCuenta, urlsFirmadas } from "@/lib/db/cuenta"
+import type { FilaDesglose } from "@/components/tesorero/desglose-editor"
 import { cn } from "@/lib/utils"
 
 const FILTROS = [
@@ -23,7 +25,40 @@ export default async function ComprobantesPage(props: PageProps<"/tesorero/compr
   let contenido: React.ReactNode
   if (estado === "pendiente") {
     const [items, reglas] = await Promise.all([bandeja(sb, s.club_id), reglasDelClub(sb, s.club_id)])
-    contenido = <PendientesList items={items} reglas={new Map(reglas.map((r) => [r.id, r.nombre]))} />
+    const nombreRegla = new Map(reglas.map((r) => [r.id, r.nombre]))
+    const [urls, cuentas] = await Promise.all([
+      urlsFirmadas(sb, items.map((c) => c.archivo_path)),
+      estadosDeCuenta(sb, s.club_id, items.map((c) => c.miembro_id)),
+    ])
+    const detalles: Record<string, DetalleComprobante> = Object.fromEntries(
+      items.map((c) => {
+        const cuenta = cuentas.get(c.miembro_id)
+        const filas: FilaDesglose[] = c.pendientes.map((p) => {
+          const lineas = c.propuesta.lineas.filter((l) => l.obligacion_id === p.obligacion_id)
+          const regla = lineas[0]?.regla_aplicada ? nombreRegla.get(lineas[0].regla_aplicada) : undefined
+          return {
+            obligacion_id: p.obligacion_id,
+            evento: p.evento,
+            fecha_limite: p.fecha_limite,
+            saldo: p.saldo_pendiente,
+            propuesto: lineas.reduce((sum, l) => sum + l.monto_aplicado, 0),
+            regla: regla ? `propuesto por "${regla}"` : null,
+          }
+        })
+        return [
+          c.id,
+          {
+            href: c.archivo_path ? (urls.get(c.archivo_path) ?? null) : null,
+            esPdf: !!c.archivo_path?.endsWith(".pdf"),
+            debe: cuenta?.total_pendiente ?? 0,
+            estadoCuenta: cuenta?.estado ?? "al_dia",
+            saldoAFavor: cuenta?.saldo_a_favor ?? 0,
+            filas,
+          } satisfies DetalleComprobante,
+        ]
+      }),
+    )
+    contenido = <ComprobantesWorkspace items={items} detalles={detalles} />
   } else {
     const { data, error } = await sb
       .from("comprobantes")
@@ -50,12 +85,13 @@ export default async function ComprobantesPage(props: PageProps<"/tesorero/compr
           {(data ?? []).map((c) => (
             <TableRow key={c.id}>
               <TableCell>
-                <Link href={`/tesorero/comprobantes/${c.id}`} className="hover:underline">
+                <Link href={`/tesorero/comprobantes/${c.id}`} className="flex items-center gap-2.5 font-medium hover:underline">
+                  {c.jugador?.nombre ? <JugadorAvatar nombre={c.jugador.nombre} /> : null}
                   {c.jugador?.nombre}
                 </Link>
               </TableCell>
-              <TableCell className="text-right tabular-nums">{formatCOP(Number(c.monto))}</TableCell>
-              <TableCell className="text-muted-foreground">{formatFecha(c.fecha_pago)}</TableCell>
+              <TableCell className="money text-right font-medium">{formatCOP(Number(c.monto))}</TableCell>
+              <TableCell className="money text-ink-muted">{formatFecha(c.fecha_pago, true)}</TableCell>
               <TableCell className="text-muted-foreground">{c.revisor?.nombre ?? "—"}</TableCell>
               {estado === "rechazado" ? <TableCell className="whitespace-normal">{c.motivo_rechazo}</TableCell> : null}
             </TableRow>
@@ -66,22 +102,26 @@ export default async function ComprobantesPage(props: PageProps<"/tesorero/compr
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Comprobantes</CardTitle>
-        <div className="flex gap-1 pt-2">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-ink">Comprobantes</h1>
+          <p className="mt-0.5 text-sm text-ink-secondary">{estado === "pendiente" ? "Aprueba o pide revisión, uno por uno" : estado === "aceptado" ? "Ya aplicados a un cobro" : "Devueltos al jugador con motivo"}</p>
+        </div>
+        <div className="flex gap-1" role="tablist" aria-label="Estado">
           {FILTROS.map((f) => (
             <Link
               key={f.v}
               href={`/tesorero/comprobantes?estado=${f.v}`}
-              className={cn("rounded-md px-3 py-1.5 text-[13px] font-medium", estado === f.v ? "bg-ink text-paper" : "bg-muted text-muted-foreground hover:text-foreground")}
+              aria-current={estado === f.v ? "page" : undefined}
+              className={cn("flex min-h-9 items-center rounded-md px-3 text-[13px] font-medium focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none", estado === f.v ? "bg-ink text-surface" : "bg-subtle text-ink-secondary hover:text-ink")}
             >
               {f.label}
             </Link>
           ))}
         </div>
-      </CardHeader>
-      <CardContent className="overflow-x-auto">{contenido}</CardContent>
-    </Card>
+      </div>
+      <div className="overflow-x-auto">{contenido}</div>
+    </div>
   )
 }

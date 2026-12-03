@@ -26,11 +26,12 @@ export default async function AcuerdosPage() {
   const cancelados = acuerdos.filter((a) => a.estado !== "activo")
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-muted-foreground">
-          {activos.length} {activos.length === 1 ? "acuerdo activo" : "acuerdos activos"} · el jugador ve los suyos en su estado de cuenta
-        </p>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-ink">Acuerdos de pago</h1>
+          <p className="mt-0.5 text-sm text-ink-secondary">{activos.length} {activos.length === 1 ? "acuerdo activo" : "acuerdos activos"}</p>
+        </div>
         <NuevoAcuerdo jugadores={conDeudas} />
       </div>
 
@@ -52,13 +53,10 @@ export default async function AcuerdosPage() {
           <CardContent>
             <ul className="divide-y divide-border">
               {cancelados.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-[14px]">
-                  <span>
-                    {a.miembro} · {a.evento}
-                  </span>
-                  <span className="text-[13px] text-muted-foreground tabular-nums">
-                    {formatCOP(a.cuotas.reduce((s, c) => s + c.monto, 0))} · registrado el {formatFecha(a.created_at, true)}
-                  </span>
+                <li key={a.id} className="flex items-baseline gap-3 py-2 text-[14px]">
+                  <span className="min-w-0 flex-1 truncate font-medium text-ink">{a.miembro} <span className="font-normal text-ink-muted">{a.evento}</span></span>
+                  <span className="money shrink-0 text-xs text-ink-muted">{formatFecha(a.created_at, true)}</span>
+                  <span className="money shrink-0 font-semibold text-ink">{formatCOP(a.cuotas.reduce((s, c) => s + c.monto, 0))}</span>
                 </li>
               ))}
             </ul>

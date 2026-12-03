@@ -6,8 +6,11 @@ import { formatCOP } from "@/lib/format"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table"
 import { StatusDot } from "@/components/status-dot"
+import { JugadorAvatar } from "@/components/jugador-avatar"
+import { StateChip } from "@/components/state-chip"
 import { EstadoSelect } from "@/components/admin/estado-select"
 import { ImportarJugadores } from "@/components/admin/importar-jugadores"
+import { AgregarJugador } from "@/components/admin/agregar-jugador"
 import { ActivityPanel } from "@/components/activity-panel"
 import { SortableHead } from "@/components/sortable-head"
 import { parseSort, sortRows, type SortColumns } from "@/lib/sort"
@@ -48,7 +51,8 @@ const COLUMNAS: SortColumns<Fila> = {
 }
 
 export default async function JugadoresPage(props: PageProps<"/jugadores">) {
-  const s = await pageSession("administrativo")
+  const s = await pageSession("administrativo", "tesorero")
+  const esAdmin = s.roles.includes("administrativo")
   const sb = s.supabase
   const searchParams = await props.searchParams
   const { categoria } = searchParams
@@ -88,9 +92,14 @@ export default async function JugadoresPage(props: PageProps<"/jugadores">) {
             {categorias.map((c) => `${c}: ${cuenta(c, "activo")} activos, ${cuenta(c, "lesionado")} lesionados`).join(" · ")} ·{" "}
             {todos.filter((u) => u.estado === "retirado").length} retirados
           </CardDescription>
-          <CardAction>
-            <ImportarJugadores />
-          </CardAction>
+          {esAdmin ? (
+            <CardAction>
+              <div className="flex flex-wrap gap-2">
+                <AgregarJugador categorias={categorias} />
+                <ImportarJugadores />
+              </div>
+            </CardAction>
+          ) : null}
           <div className="flex gap-1 pt-2">
             {["Todos", ...categorias].map((c) => {
               const activo = (filtro ?? "Todos") === c
@@ -121,13 +130,16 @@ export default async function JugadoresPage(props: PageProps<"/jugadores">) {
               {filas.map(({ u, c }) => (
                 <TableRow key={u.id} className={u.estado === "retirado" ? "text-muted-foreground" : undefined}>
                   <TableCell>
-                    <Link href={`/jugadores/${u.id}`} className="font-medium hover:underline">
-                      {u.nombre}
+                    <Link href={`/jugadores/${u.id}`} className="flex items-center gap-2.5 font-medium hover:underline">
+                      <JugadorAvatar nombre={u.nombre} />
+                      <span className="min-w-0">
+                        <span className="block truncate">{u.nombre}</span>
+                        <span className="block truncate text-[13px] font-normal text-muted-foreground">
+                          {u.correo}
+                          {u.auth_user_id ? "" : " — aún no ha entrado"}
+                        </span>
+                      </span>
                     </Link>
-                    <span className="block text-[13px] text-muted-foreground">
-                      {u.correo}
-                      {u.auth_user_id ? "" : " · aún no ha entrado"}
-                    </span>
                   </TableCell>
                   <TableCell>{u.categoria ?? "—"}</TableCell>
                   <TableCell>
@@ -138,7 +150,7 @@ export default async function JugadoresPage(props: PageProps<"/jugadores">) {
                     {c?.saldo_a_favor ? <span className="block text-[13px] text-muted-foreground">{formatCOP(c.saldo_a_favor)} a favor</span> : null}
                   </TableCell>
                   <TableCell>
-                    <EstadoSelect key={`${u.id}-${u.estado}`} usuarioId={u.id} estado={u.estado} />
+                    {esAdmin ? <EstadoSelect key={`${u.id}-${u.estado}`} usuarioId={u.id} estado={u.estado} /> : <StateChip estado={u.estado} />}
                   </TableCell>
                 </TableRow>
               ))}

@@ -17,21 +17,21 @@ export function ProgressBar({
   return (
     <div className={className}>
       <div className="flex items-baseline justify-between text-[13px] font-medium">
-        <span>
+        <span className="tabular-nums">
           {value}/{total} {unidad}
           {committed > 0 ? <span className="text-warn"> · {committed} en acuerdo</span> : null}
         </span>
-        <span className="text-muted-foreground">{pct}%</span>
+        <span className="money text-muted-foreground">{pct}%</span>
       </div>
       <div
-        className="mt-1 flex h-2.5 w-full overflow-hidden rounded-full bg-muted"
+        className="mt-1 flex h-2 w-full overflow-hidden rounded-sm bg-muted"
         role="progressbar"
         aria-valuenow={pct}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={`${value} de ${total} ${unidad}, ${committed} en acuerdo de pago`}
       >
-        <div className="h-full bg-raza transition-[width] duration-200" style={{ width: `${pct}%` }} />
+        <div className="h-full bg-club transition-[width] duration-200" style={{ width: `${pct}%` }} />
         <div className="h-full bg-warn transition-[width] duration-200" style={{ width: `${pctComm}%` }} />
       </div>
     </div>

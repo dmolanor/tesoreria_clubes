@@ -6,6 +6,7 @@ import { formatCOP, formatFecha, hoyISO, relativoVencimiento } from "@/lib/forma
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { StatusDot } from "@/components/status-dot"
+import { StateChip } from "@/components/state-chip"
 import { SubirComprobante } from "@/components/jugador/subir-comprobante"
 import { AcuerdosPago } from "@/components/jugador/acuerdos-pago"
 import { CalendarioPagos } from "@/components/jugador/calendario-pagos"
@@ -27,9 +28,9 @@ export default async function JugadorHome() {
   const ultimo = comprobantes[0]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Hero: estado de cuenta */}
-      <section className="rounded-[12px] border border-border bg-card p-5 sm:p-6">
+      <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
         {cuenta.total_pendiente > 0 ? (
           <>
             <p className="text-[13px] font-medium text-muted-foreground">Saldo pendiente</p>
@@ -125,30 +126,32 @@ export default async function JugadorHome() {
               {comprobantes.map((c) => {
                 const href = c.archivo_path ? urls.get(c.archivo_path) : undefined
                 return (
-                  <li key={c.id} className="py-3">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="text-[15px] font-semibold tabular-nums">{formatCOP(c.monto)}</span>
-                      <span className="text-[13px] text-muted-foreground">
-                        {formatFecha(c.fecha_pago)} ·{" "}
-                        <span className={cn(c.estado === "rechazado" && "text-warn", c.estado === "aceptado" && "text-raza")}>
-                          {c.estado === "pendiente" ? "En revisión" : c.estado === "aceptado" ? "Aceptado" : "Rechazado"}
-                        </span>
-                        {href ? (
-                          <>
-                            {" · "}
-                            <a href={href} target="_blank" className="underline underline-offset-2">
-                              ver
-                            </a>
-                          </>
-                        ) : null}
+                  <li key={c.id} className="py-2.5">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="flex flex-wrap items-center gap-2 text-[13px] text-ink-secondary">
+                        <span className="money">{formatFecha(c.fecha_pago, true)}</span>
+                        <StateChip estado={c.estado} />
+                        {href ? <a href={href} target="_blank" className="font-medium text-club hover:underline">Ver</a> : null}
                       </span>
+                      <span className="money shrink-0 text-[15px] font-bold text-ink">{formatCOP(c.monto)}</span>
                     </div>
-                    {c.estado === "aceptado" ? (
-                      <p className="mt-0.5 text-[13px] text-muted-foreground">
-                        {[...c.desglose.map((d) => `${d.evento}: ${formatCOP(d.monto)}`), ...(c.saldo_a_favor > 0 ? [`a favor: ${formatCOP(c.saldo_a_favor)}`] : [])].join(" · ")}
-                      </p>
+                    {c.estado === "aceptado" && (c.desglose.length || c.saldo_a_favor > 0) ? (
+                      <ul className="mt-1.5 space-y-1">
+                        {c.desglose.map((d, i) => (
+                          <li key={i} className="flex items-baseline justify-between gap-6 text-[13px]">
+                            <span className="truncate text-ink-secondary">{d.evento}</span>
+                            <span className="money shrink-0 font-medium text-ink">{formatCOP(d.monto)}</span>
+                          </li>
+                        ))}
+                        {c.saldo_a_favor > 0 ? (
+                          <li className="flex items-baseline justify-between gap-6 text-[13px]">
+                            <span className="text-ink-secondary">Saldo a favor</span>
+                            <span className="money shrink-0 font-medium text-club">{formatCOP(c.saldo_a_favor)}</span>
+                          </li>
+                        ) : null}
+                      </ul>
                     ) : null}
-                    {c.estado === "rechazado" ? <p className="mt-0.5 text-[13px]">Motivo: {c.motivo_rechazo}</p> : null}
+                    {c.estado === "rechazado" ? <p className="mt-1 text-[13px] text-warn">Motivo: {c.motivo_rechazo}</p> : null}
                   </li>
                 )
               })}

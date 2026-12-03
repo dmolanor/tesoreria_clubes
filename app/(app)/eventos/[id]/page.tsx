@@ -1,10 +1,11 @@
 import Link from "next/link"
+import { ArrowLeft } from "lucide-react"
 import { notFound } from "next/navigation"
 import { pageSession } from "@/lib/auth/page"
 import { alcanceLabel, progresoEventos } from "@/lib/db/admin"
 import { formatCOP, formatFecha, hoyISO, relativoVencimiento } from "@/lib/format"
 import { TIPO_COBRO_LABEL } from "@/lib/db/types"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ProgressBar } from "@/components/progress-bar"
 import { StatusDot } from "@/components/status-dot"
@@ -32,24 +33,26 @@ export default async function EventoDetalle(props: PageProps<"/eventos/[id]">) {
 
   return (
     <div className="space-y-6">
-      <Link href={esAdmin ? "/eventos" : "/tesorero"} className="text-[13px] text-muted-foreground hover:underline">
-        ← {esAdmin ? "Eventos de cobro" : "Inicio"}
+      <Link href={esAdmin ? "/eventos" : "/tesorero"} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-secondary hover:text-ink">
+        <ArrowLeft className="size-4" /> {esAdmin ? "Eventos de cobro" : "Inicio"}
       </Link>
       <Card>
         <CardHeader>
           <CardTitle>
             {e.nombre} {e.estado === "cancelado" ? <span className="text-[13px] font-medium text-muted-foreground">(cancelado)</span> : null}
           </CardTitle>
-          <CardDescription>
-            {TIPO_COBRO_LABEL[e.tipo]} · {formatCOP(Number(e.monto))} por jugador · {alcanceLabel(e, p.total)} · vence {formatFecha(e.fecha_limite)} (
-            {relativoVencimiento(e.fecha_limite, hoy)})
-          </CardDescription>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-ink-secondary">
+            <span className="rounded-md bg-subtle px-1.5 py-0.5 text-xs font-medium text-ink-secondary">{TIPO_COBRO_LABEL[e.tipo]}</span>
+            <span><span className="money font-semibold text-ink">{formatCOP(Number(e.monto))}</span> por jugador</span>
+            <span>{alcanceLabel(e, p.total)}</span>
+            <span className={`money ${e.fecha_limite < hoy && e.estado === "activo" ? "font-medium text-warn" : ""}`}>Vence {formatFecha(e.fecha_limite, true)} ({relativoVencimiento(e.fecha_limite, hoy)})</span>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <ProgressBar value={p.pagadas} committed={p.con_acuerdo} total={p.total} />
-          <p className="text-[13px] text-muted-foreground">
-            {formatCOP(p.recaudado)} recaudados de {formatCOP(p.monto_total)}
-            {p.con_acuerdo > 0 ? ` · ${p.con_acuerdo} ${p.con_acuerdo === 1 ? "en acuerdo de pago" : "en acuerdos de pago"}` : ""}
+          <p className="flex flex-wrap items-baseline justify-between gap-2 text-[13px] text-muted-foreground">
+            <span>Recaudado</span>
+            <span className="money text-sm"><strong className="text-ink">{formatCOP(p.recaudado)}</strong> de {formatCOP(p.monto_total)}{p.con_acuerdo > 0 ? <span className="text-warn"> — {p.con_acuerdo} en acuerdo</span> : null}</span>
           </p>
           {esAdmin && e.estado === "activo" ? (
             <div className="flex flex-wrap items-start gap-2">

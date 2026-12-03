@@ -226,8 +226,10 @@ export type Database = {
       clubes: {
         Row: {
           categorias: string[]
+          color_acento: string
           created_at: string
           id: string
+          logo_path: string | null
           moneda: string
           nombre: string
           updated_at: string
@@ -235,8 +237,10 @@ export type Database = {
         }
         Insert: {
           categorias?: string[]
+          color_acento?: string
           created_at?: string
           id?: string
+          logo_path?: string | null
           moneda?: string
           nombre: string
           updated_at?: string
@@ -244,8 +248,10 @@ export type Database = {
         }
         Update: {
           categorias?: string[]
+          color_acento?: string
           created_at?: string
           id?: string
+          logo_path?: string | null
           moneda?: string
           nombre?: string
           updated_at?: string

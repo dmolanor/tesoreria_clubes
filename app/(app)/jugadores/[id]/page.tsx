@@ -3,12 +3,13 @@ import { notFound } from "next/navigation"
 import { pageSession } from "@/lib/auth/page"
 import { comprobantesDe, estadoCuenta, obligacionesDe, urlsFirmadas } from "@/lib/db/cuenta"
 import { formatCOP, formatFecha, hoyISO } from "@/lib/format"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { StatusDot } from "@/components/status-dot"
+import { JugadorAvatar } from "@/components/jugador-avatar"
+import { StateChip } from "@/components/state-chip"
 import { EstadoSelect } from "@/components/admin/estado-select"
 import { RolesEditor } from "@/components/admin/roles-editor"
-import { cn } from "@/lib/utils"
 
 export default async function JugadorDetalle(props: PageProps<"/jugadores/[id]">) {
   const s = await pageSession("administrativo", "tesorero")
@@ -30,22 +31,26 @@ export default async function JugadorDetalle(props: PageProps<"/jugadores/[id]">
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>{u.nombre}</CardTitle>
-          <CardDescription>
-            {u.correo} · {u.categoria ?? "sin categoría"} · {u.estado}
-            {u.auth_user_id ? "" : " · aún no ha entrado a la plataforma"}
-          </CardDescription>
+          <div className="flex items-start gap-3">
+            <JugadorAvatar nombre={u.nombre} className="mt-0.5 size-10 text-sm" />
+            <div className="min-w-0 flex-1">
+              <CardTitle className="truncate">{u.nombre}</CardTitle>
+              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-ink-secondary">
+                <span className="truncate">{u.correo}</span>
+                {u.categoria ? <span className="rounded-md bg-subtle px-1.5 py-0.5 text-xs font-medium">{u.categoria}</span> : null}
+                <StateChip estado={u.estado} />
+                {u.auth_user_id ? null : <span className="text-ink-muted">Aún no ha entrado</span>}
+              </div>
+            </div>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <StatusDot estado={u.estado === "retirado" ? "inactivo" : cuenta.estado} label />
-            <span>
-              {pagadas}/{obligaciones.length} cobros pagados
-            </span>
-            <span>Debe {formatCOP(cuenta.total_pendiente)}</span>
-            {cuenta.total_vencido ? <span className="font-medium text-warn">{formatCOP(cuenta.total_vencido)} vencido</span> : null}
-            {cuenta.saldo_a_favor ? <span>{formatCOP(cuenta.saldo_a_favor)} a favor</span> : null}
-          </div>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
+            <div><dt className="text-xs text-ink-muted">Cuenta</dt><dd className="mt-0.5"><StatusDot estado={u.estado === "retirado" ? "inactivo" : cuenta.estado} label /></dd></div>
+            <div><dt className="text-xs text-ink-muted">Cobros pagados</dt><dd className="money mt-0.5 font-semibold text-ink">{pagadas}/{obligaciones.length}</dd></div>
+            <div><dt className="text-xs text-ink-muted">Debe</dt><dd className="money mt-0.5 font-semibold text-ink">{formatCOP(cuenta.total_pendiente)}</dd></div>
+            <div><dt className="text-xs text-ink-muted">{cuenta.total_vencido ? "Vencido" : "A favor"}</dt><dd className={`money mt-0.5 font-semibold ${cuenta.total_vencido ? "text-warn" : "text-club"}`}>{cuenta.total_vencido ? formatCOP(cuenta.total_vencido) : formatCOP(cuenta.saldo_a_favor)}</dd></div>
+          </dl>
           {esAdmin ? (
             <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-[auto_1fr]">
               <div className="space-y-1.5">
@@ -106,35 +111,36 @@ export default async function JugadorDetalle(props: PageProps<"/jugadores/[id]">
               const href = c.archivo_path ? urls.get(c.archivo_path) : undefined
               return (
                 <li key={c.id} className="py-2.5">
-                  <div className="flex flex-wrap justify-between gap-2">
-                    <span className="font-semibold tabular-nums">{formatCOP(c.monto)}</span>
-                    <span className="text-[13px] text-muted-foreground">
-                      {formatFecha(c.fecha_pago)} ·{" "}
-                      <span className={cn(c.estado === "rechazado" && "text-warn", c.estado === "aceptado" && "text-raza")}>{c.estado}</span>
-                      {href ? (
-                        <>
-                          {" · "}
-                          <a href={href} target="_blank" className="underline underline-offset-2">
-                            archivo
-                          </a>
-                        </>
-                      ) : null}
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="flex flex-wrap items-center gap-2 text-[13px] text-ink-secondary">
+                      <span className="money">{formatFecha(c.fecha_pago, true)}</span>
+                      <StateChip estado={c.estado} />
+                      {href ? <a href={href} target="_blank" className="font-medium text-club hover:underline">Archivo</a> : null}
                       {s.roles.includes("tesorero") ? (
-                        <>
-                          {" · "}
-                          <Link href={`/tesorero/comprobantes/${c.id}`} className="underline underline-offset-2">
-                            {c.estado === "pendiente" ? "revisar" : "detalle"}
-                          </Link>
-                        </>
+                        <Link href={`/tesorero/comprobantes/${c.id}`} className="font-medium text-club hover:underline">
+                          {c.estado === "pendiente" ? "Revisar" : "Detalle"}
+                        </Link>
                       ) : null}
                     </span>
+                    <span className="money shrink-0 font-bold text-ink">{formatCOP(c.monto)}</span>
                   </div>
-                  {c.estado === "aceptado" ? (
-                    <p className="text-[13px] text-muted-foreground">
-                      {[...c.desglose.map((d) => `${d.evento}: ${formatCOP(d.monto)} (${d.regla})`), ...(c.saldo_a_favor > 0 ? [`a favor: ${formatCOP(c.saldo_a_favor)}`] : [])].join(" · ")}
-                    </p>
+                  {c.estado === "aceptado" && (c.desglose.length || c.saldo_a_favor > 0) ? (
+                    <ul className="mt-1.5 space-y-1">
+                      {c.desglose.map((d, i) => (
+                        <li key={i} className="flex items-baseline justify-between gap-6 text-[13px]" title={d.regla}>
+                          <span className="truncate text-ink-secondary">{d.evento}</span>
+                          <span className="money shrink-0 font-medium text-ink">{formatCOP(d.monto)}</span>
+                        </li>
+                      ))}
+                      {c.saldo_a_favor > 0 ? (
+                        <li className="flex items-baseline justify-between gap-6 text-[13px]">
+                          <span className="text-ink-secondary">Saldo a favor</span>
+                          <span className="money shrink-0 font-medium text-club">{formatCOP(c.saldo_a_favor)}</span>
+                        </li>
+                      ) : null}
+                    </ul>
                   ) : null}
-                  {c.estado === "rechazado" ? <p className="text-[13px]">Motivo: {c.motivo_rechazo}</p> : null}
+                  {c.estado === "rechazado" ? <p className="mt-1 text-[13px] text-warn">Motivo: {c.motivo_rechazo}</p> : null}
                 </li>
               )
             })}

@@ -1,13 +1,24 @@
-import { TopBar } from "@/components/shell/top-bar"
+import type { CSSProperties } from "react"
+import { AppSidebar } from "@/components/shell/app-sidebar"
 import { getSession } from "@/lib/auth/session"
+import { temaClub } from "@/lib/club-tema"
 
 // Todo lo que está dentro de (app) requiere sesión y membresía (getSession redirige si no).
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession()
+  const { data: club } = await session.supabase.from("clubes").select("color_acento").eq("id", session.club_id).maybeSingle()
+  const tema = temaClub(club?.color_acento)
+  const estilo = {
+    "--club-primary": tema.primary,
+    "--club-primary-hover": tema.hover,
+    "--club-primary-soft": tema.soft,
+  } as CSSProperties
   return (
-    <>
-      <TopBar session={session} />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
-    </>
+    <div className="flex min-h-dvh flex-col bg-frame lg:flex-row" style={estilo}>
+      <AppSidebar session={session} />
+      <main className="min-w-0 flex-1 bg-surface pb-20 lg:m-0 lg:rounded-tl-[10px] lg:border-t lg:border-l lg:border-border lg:pb-0">
+        <div className="mx-auto w-full max-w-[1200px] px-4 py-5 sm:px-6 lg:px-8 lg:py-6">{children}</div>
+      </main>
+    </div>
   )
 }

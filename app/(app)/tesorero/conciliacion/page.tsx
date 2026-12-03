@@ -60,16 +60,15 @@ export default async function ConciliacionPage(props: PageProps<"/tesorero/conci
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-[13px] text-muted-foreground">
-            Por fecha de pago, {formatMes(mes).toLowerCase()} trae {resumen.aceptados} comprobantes aceptados por {formatCOP(resumen.total)},{" "}
-            {resumen.pendientes} sin revisar y {resumen.rechazados} rechazados.
-            {resumen.pendientes && !cuadre?.cuadra ? " Revisa los pendientes antes de cerrar el mes." : ""}
-          </p>
+          <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
+            <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2 sm:block sm:border-0 sm:pb-0"><dt className="text-ink-secondary">Aceptado</dt><dd className="money font-semibold text-ink">{formatCOP(resumen.total)} <span className="font-normal text-ink-muted">({resumen.aceptados})</span></dd></div>
+            <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2 sm:block sm:border-0 sm:pb-0"><dt className="text-ink-secondary">Sin revisar</dt><dd className={`money font-semibold ${resumen.pendientes ? "text-warn" : "text-ink"}`}>{resumen.pendientes}</dd></div>
+            <div className="flex items-baseline justify-between gap-3 sm:block"><dt className="text-ink-secondary">Rechazados</dt><dd className="money font-semibold text-ink">{resumen.rechazados}</dd></div>
+          </dl>
+          {resumen.pendientes && !cuadre?.cuadra ? <p className="text-[13px] font-medium text-warn">Revisa los pendientes antes de cerrar el mes.</p> : null}
           {cuadre?.cuadra ? (
-            <p className="text-[13px]">
-              La diferencia de {formatCOP(cuadre.diferencia)} entre el banco y lo aceptado es exactamente lo que suman {cuadre.pendientes === 1 ? "el comprobante pendiente" : `los ${cuadre.pendientes} comprobantes pendientes`} de{" "}
-              {formatMes(mes)}. Al aprobarlos, el mes queda en $0 de diferencia. Cada uno se aplica con la propuesta de las reglas de conciliación, y los que no tengan
-              propuesta completa quedan en Comprobantes para revisarlos a mano.
+            <p className="rounded-md bg-club-soft px-3 py-2 text-[13px] text-ink">
+              Al aprobar {cuadre.pendientes === 1 ? "el comprobante pendiente" : `los ${cuadre.pendientes} comprobantes pendientes`} ({formatCOP(cuadre.totalPendiente)}), la diferencia de <strong className="money">{formatCOP(cuadre.diferencia)}</strong> queda en $0.
             </p>
           ) : null}
           <AprobarLote key={mes} mes={mes} pendientes={cuadre?.cuadra ? cuadre.pendientes : 0} />

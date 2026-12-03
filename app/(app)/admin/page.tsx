@@ -2,37 +2,30 @@ import Link from "next/link"
 import { Send } from "lucide-react"
 import { pageSession } from "@/lib/auth/page"
 import { categoriasDelClub, eventosDelClub, miembrosSinCuenta, opcionesJugadores, progresoEventos } from "@/lib/db/admin"
+import { paginaBitacora } from "@/lib/db/bitacora"
 import { diasEntre, formatCOP, formatFecha, hoyISO, relativoVencimiento } from "@/lib/format"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { ProgressBar } from "@/components/progress-bar"
 import { NuevoEvento } from "@/components/admin/nuevo-evento"
-import { ImportarJugadores } from "@/components/admin/importar-jugadores"
-import { AgregarJugador } from "@/components/admin/agregar-jugador"
-import { ActivityPanel } from "@/components/activity-panel"
+import { ActivityListHeader, ActivityPanel, ActivityRow } from "@/components/activity-panel"
 import { ActionButton } from "@/components/action-button"
 import { invitarPendientesAction } from "@/app/actions/jugadores"
 
-const UMBRAL_RECAUDO = 0.8 // por debajo de esto, un evento cercano a vencer necesita seguimiento
+const UMBRAL_RECAUDO = 0.8
 const VENTANA_DIAS = 14
 
 export default async function AdminHome() {
   const s = await pageSession("administrativo")
   const sb = s.supabase
   const hoy = hoyISO()
-  const [eventos, progreso, jugadores, categorias, sinCuenta, { data: cambios }] = await Promise.all([
+  const [eventos, progreso, jugadores, categorias, sinCuenta, cambios] = await Promise.all([
     eventosDelClub(sb, s.club_id),
     progresoEventos(sb, s.club_id),
     opcionesJugadores(sb, s.club_id),
     categoriasDelClub(sb, s.club_id),
     miembrosSinCuenta(sb, s.club_id),
-    sb
-      .from("bitacora")
-      .select("id, objetivo_id, descripcion, created_at")
-      .eq("club_id", s.club_id)
-      .in("tipo", ["jugador_estado_cambiado", "jugador_creado"])
-      .order("created_at", { ascending: false })
-      .limit(5),
+    paginaBitacora(sb, s.club_id, { tipos: ["jugador_estado_cambiado", "jugador_creado"] }),
   ])
+  const cambiosRecientes = cambios.items.slice(0, 5)
 
   const atencion = eventos
     .filter((e) => e.estado === "activo")
@@ -41,76 +34,71 @@ export default async function AdminHome() {
     .sort((a, b) => a.dias - b.dias)
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
-        <NuevoEvento jugadores={jugadores} categorias={categorias} />
-        <AgregarJugador categorias={categorias} />
-        <ImportarJugadores />
-        {sinCuenta > 0 ? (
-          <ActionButton
-            variant="outline"
-            action={invitarPendientesAction}
-            confirm={sinCuenta === 1 ? "¿Enviar 1 correo?" : `¿Enviar ${sinCuenta} correos?`}
-          >
-            <Send /> {sinCuenta === 1 ? "Invitar a 1 miembro sin cuenta" : `Invitar a los ${sinCuenta} sin cuenta`}
-          </ActionButton>
-        ) : null}
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-ink">Inicio</h1>
+          <p className="mt-0.5 text-sm text-ink-secondary">Cobros que necesitan seguimiento y cambios recientes.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {sinCuenta > 0 ? (
+            <ActionButton variant="outline" action={invitarPendientesAction} confirm={sinCuenta === 1 ? "¿Enviar 1 correo?" : `¿Enviar ${sinCuenta} correos?`}>
+              <Send /> {sinCuenta === 1 ? "Invitar a 1 miembro sin cuenta" : `Invitar a los ${sinCuenta} sin cuenta`}
+            </ActionButton>
+          ) : null}
+          <NuevoEvento jugadores={jugadores} categorias={categorias} />
+        </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Cobros que necesitan seguimiento</CardTitle>
-          <CardDescription>
-            Vencen en los próximos {VENTANA_DIAS} días (o vencieron hace poco) y tienen menos del {UMBRAL_RECAUDO * 100}% pagado.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+      <section>
+        <h2 className="text-[15px] font-semibold text-ink">Cobros que necesitan seguimiento</h2>
+        <p className="mt-0.5 text-sm text-ink-secondary">Vencen en los próximos {VENTANA_DIAS} días (o vencieron hace poco) y tienen menos del {UMBRAL_RECAUDO * 100}% pagado.</p>
+        <div className="mt-3">
           {atencion.length === 0 ? (
-            <p className="text-muted-foreground">Los cobros cercanos van bien.</p>
+            <p className="text-sm text-muted-foreground">Los cobros cercanos van bien.</p>
           ) : (
             <ul className="divide-y divide-border">
               {atencion.map(({ e, p }) => (
                 <li key={e.id} className="py-3">
-                  <Link href={`/eventos/${e.id}`} className="block hover:bg-muted/40">
+                  <Link href={`/eventos/${e.id}`} className="block rounded-md px-2 py-1 transition-colors duration-150 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="text-[15px] font-semibold">{e.nombre}</span>
-                      <span className={e.fecha_limite < hoy ? "text-[13px] font-medium text-warn" : "text-[13px] text-muted-foreground"}>
-                        {relativoVencimiento(e.fecha_limite, hoy)} · {formatFecha(e.fecha_limite, true)}
-                      </span>
+                      <span className="text-[15px] font-semibold text-ink">{e.nombre}</span>
+                      <span className={`money text-xs ${e.fecha_limite < hoy ? "font-medium text-warn" : "text-ink-muted"}`}>{relativoVencimiento(e.fecha_limite, hoy)} · {formatFecha(e.fecha_limite, true)}</span>
                     </div>
                     <ProgressBar value={p!.pagadas} committed={p!.con_acuerdo} total={p!.total} className="mt-1" />
-                    <p className="mt-1 text-[13px] text-muted-foreground">
-                      {formatCOP(p!.recaudado)} recaudados de {formatCOP(p!.monto_total)}
-                    </p>
+                    <p className="money mt-1 text-right text-[13px] text-ink-secondary">{formatCOP(p!.recaudado)} recaudados de {formatCOP(p!.monto_total)}</p>
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Cambios recientes de jugadores</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {!cambios?.length ? (
-            <p className="text-muted-foreground">Sin cambios recientes.</p>
+      <hr className="border-border" />
+
+      <section>
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="text-[15px] font-semibold text-ink">Cambios recientes de jugadores</h2>
+          <Link href="/jugadores" className="text-[13px] font-medium text-club hover:underline focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">Ver jugadores</Link>
+        </div>
+        <div className="mt-2">
+          {!cambiosRecientes.length ? (
+            <p className="text-sm text-muted-foreground">Sin cambios recientes.</p>
           ) : (
-            <ul className="space-y-2">
-              {cambios.map((b) => (
-                <li key={b.id}>
-                  <Link href={`/jugadores/${b.objetivo_id}`} className="hover:underline">
-                    {b.descripcion}
-                  </Link>
-                  <span className="block text-[13px] text-muted-foreground">{formatFecha(b.created_at)}</span>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ActivityListHeader />
+              <ul className="max-w-2xl divide-y divide-border">
+                {cambiosRecientes.map((b) => (
+                  <li key={b.id}><ActivityRow b={b} /></li>
+                ))}
+              </ul>
+            </>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
+
+      <hr className="border-border" />
       <ActivityPanel />
     </div>
   )

@@ -1,26 +1,29 @@
 import Link from "next/link"
+import { ArrowRight } from "lucide-react"
 import { pageSession } from "@/lib/auth/page"
 import { bandeja, enMora, reglasDelClub, totalAceptadoMes } from "@/lib/db/tesoreria"
 import { eventosDelClub, progresoEventos } from "@/lib/db/admin"
+import { estadosDeCuenta } from "@/lib/db/cuenta"
 import { formatCOP, formatFecha, formatMes, hoyISO } from "@/lib/format"
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { PendientesList } from "@/components/tesorero/pendientes-list"
 import { ProgressBar } from "@/components/progress-bar"
 import { ActivityPanel } from "@/components/activity-panel"
-import { StatusDot } from "@/components/status-dot"
+import { JugadorAvatar } from "@/components/jugador-avatar"
+import { StateChip } from "@/components/state-chip"
 
 export default async function TesoreroHome() {
   const s = await pageSession("tesorero")
   const sb = s.supabase
   const hoy = hoyISO()
   const mesActual = `${hoy.slice(0, 7)}-01`
-  const [items, reglas, mora, eventos, progreso, resumen, { data: conciliacion }] = await Promise.all([
+  const [items, reglas, mora, eventos, progreso, resumen, cuentas, { data: conciliacion }] = await Promise.all([
     bandeja(sb, s.club_id),
     reglasDelClub(sb, s.club_id),
     enMora(sb, s.club_id, hoy),
     eventosDelClub(sb, s.club_id),
     progresoEventos(sb, s.club_id),
     totalAceptadoMes(sb, s.club_id, mesActual),
+    estadosDeCuenta(sb, s.club_id),
     sb.from("conciliaciones").select("diferencia").eq("club_id", s.club_id).eq("mes", mesActual).maybeSingle(),
   ])
   const requieren = items.filter((c) => c.revision.requiere)
@@ -28,130 +31,133 @@ export default async function TesoreroHome() {
     .filter((e) => e.estado === "activo" && e.fecha_limite >= mesActual)
     .sort((a, b) => a.fecha_limite.localeCompare(b.fecha_limite))
   const nombresReglas = new Map(reglas.map((r) => [r.id, r.nombre]))
+  const moraTotal = mora.reduce((sum, m) => sum + m.monto_vencido, 0)
+  const saldoAFavor = [...cuentas.values()].reduce((sum, c) => sum + c.saldo_a_favor, 0)
+  const esperadoMes = enCurso.reduce((sum, e) => sum + (progreso.get(e.id)?.monto_total ?? 0), 0)
+  const pctMes = esperadoMes > 0 ? Math.min(100, Math.round((resumen.total / esperadoMes) * 100)) : null
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card>
-          <CardContent>
-            <p className="text-[13px] font-medium text-muted-foreground">Recaudado en {formatMes(mesActual).toLowerCase()}</p>
-            <p className="mt-1 text-[24px] leading-tight font-bold tabular-nums">{formatCOP(resumen.total)}</p>
-            <p className="mt-0.5 text-[13px] text-muted-foreground tabular-nums">{resumen.aceptados} comprobantes aceptados</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <p className="text-[13px] font-medium text-muted-foreground">Por revisar</p>
-            <p className="mt-1 text-[24px] leading-tight font-bold tabular-nums">{items.length}</p>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">
-              {requieren.length ? <span className="font-medium text-warn">{requieren.length} requieren revisión</span> : "ninguno urgente"}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <p className="text-[13px] font-medium text-muted-foreground">En mora</p>
-            <p className="mt-1 text-[24px] leading-tight font-bold tabular-nums">{mora.length}</p>
-            <Link href="/tesorero/mora" className="mt-0.5 inline-block text-[13px] underline underline-offset-2">
-              Ver lista
-            </Link>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent>
-            <p className="text-[13px] font-medium text-muted-foreground">Conciliación de {formatMes(mesActual).toLowerCase()}</p>
-            {!conciliacion ? (
-              <p className="mt-1 flex items-center gap-2 text-[15px] font-semibold">
-                <StatusDot estado="pendiente" /> Pendiente de cerrar
-              </p>
-            ) : Number(conciliacion.diferencia) === 0 ? (
-              <p className="mt-1 flex items-center gap-2 text-[15px] font-semibold">
-                <StatusDot estado="al_dia" /> Cuadrada
-              </p>
-            ) : (
-              <p className="mt-1 flex items-center gap-2 text-[15px] font-semibold text-warn">
-                <StatusDot estado="mora" /> Difiere {formatCOP(Number(conciliacion.diferencia))}
-              </p>
-            )}
-            <Link href="/tesorero/conciliacion" className="mt-0.5 inline-block text-[13px] underline underline-offset-2">
-              Ir a conciliación
-            </Link>
-          </CardContent>
-        </Card>
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-ink">Inicio</h1>
+          <p className="mt-0.5 text-sm text-ink-secondary">{formatMes(mesActual)} · {s.clubNombre}</p>
+        </div>
+        <Link href="/tesorero/comprobantes" className="inline-flex h-11 items-center gap-1.5 rounded-md bg-club px-4 text-sm font-medium text-white hover:bg-club-hover focus-visible:ring-2 focus-visible:ring-club focus-visible:ring-offset-2 focus-visible:outline-none lg:h-10">
+          Revisar comprobantes{items.length ? ` (${items.length})` : ""}
+        </Link>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Cobros en curso</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              {enCurso.length === 0 ? <p className="text-muted-foreground">Sin cobros en curso.</p> : null}
+      <div className="grid gap-8 lg:grid-cols-5">
+        <section className="lg:col-span-3" aria-label={`Recaudado en ${formatMes(mesActual)}`}>
+          <p className="text-sm font-medium text-ink-secondary">Recaudado en {formatMes(mesActual).toLowerCase()}</p>
+          <p className="money mt-1 text-[32px] leading-[1.1] font-bold tracking-[-0.03em] text-ink">{formatCOP(resumen.total)}</p>
+          <p className="money mt-1 text-sm text-ink-secondary">
+            {resumen.aceptados} comprobantes aceptados{esperadoMes > 0 ? <> de <span className="font-medium text-ink">{formatCOP(esperadoMes)}</span> en cobros en curso</> : null}
+          </p>
+          {esperadoMes > 0 ? (
+            <div className="mt-4 max-w-md">
+              <div className="flex items-baseline justify-between text-[13px] font-medium"><span className="text-ink-secondary">Avance de cobros en curso</span><span className="money text-ink">{pctMes}%</span></div>
+              <div className="mt-1 h-2 overflow-hidden rounded-sm bg-muted" role="progressbar" aria-valuenow={pctMes ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label="Avance de recaudo del mes">
+                <div className="h-full bg-club transition-[width] duration-200" style={{ width: `${pctMes}%` }} />
+              </div>
+            </div>
+          ) : null}
+          {mora.length > 0 ? (
+            <div className="mt-5 flex flex-wrap items-center gap-3 rounded-md bg-warn-soft px-4 py-3">
+              <p className="text-sm"><strong className="money">{formatCOP(moraTotal)}</strong> <span className="text-ink-secondary">en mora · {mora.length} {mora.length === 1 ? "jugador" : "jugadores"}</span></p>
+              <Link href="/tesorero/mora" className="inline-flex items-center gap-1 text-sm font-semibold text-warn hover:underline focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">Revisar mora <ArrowRight className="size-4" /></Link>
+            </div>
+          ) : (
+            <p className="mt-5 text-sm text-ink-secondary">Sin jugadores en mora.</p>
+          )}
+        </section>
+
+        <section className="space-y-4 lg:col-span-2" aria-label="Indicadores secundarios">
+          <div className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
+            <div><p className="text-sm font-medium text-ink-secondary">Por revisar</p><p className="mt-0.5 text-xs text-ink-muted">{requieren.length ? `${requieren.length} requieren revisión` : "ninguno urgente"}</p></div>
+            <p className="money text-xl font-bold text-ink">{items.length}</p>
+          </div>
+          <div className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
+            <div><p className="text-sm font-medium text-ink-secondary">Saldo a favor</p><p className="mt-0.5 text-xs text-ink-muted">para próximos cobros</p></div>
+            <p className="money text-xl font-bold text-ink">{formatCOP(saldoAFavor)}</p>
+          </div>
+          <div className="flex items-baseline justify-between gap-4">
+            <div>
+              <p className="text-sm font-medium text-ink-secondary">Conciliación de {formatMes(mesActual).toLowerCase()}</p>
+              <p className="mt-0.5 text-xs text-ink-muted">{!conciliacion ? "Pendiente de cerrar" : Number(conciliacion.diferencia) === 0 ? "Cuadrada" : `Difiere ${formatCOP(Number(conciliacion.diferencia))}`}</p>
+            </div>
+            <Link href="/tesorero/conciliacion" className="shrink-0 text-sm font-medium text-club hover:underline focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">Ir →</Link>
+          </div>
+        </section>
+      </div>
+
+      <hr className="border-border" />
+
+      <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
+        <div className="space-y-8">
+          <section>
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="text-[15px] font-semibold text-ink">Cobros en curso</h2>
+              <Link href="/eventos" className="text-[13px] font-medium text-club hover:underline focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">Ver eventos</Link>
+            </div>
+            <div className="mt-3 space-y-4">
+              {enCurso.length === 0 ? <p className="text-sm text-muted-foreground">Sin cobros en curso.</p> : null}
               {enCurso.map((e) => {
                 const p = progreso.get(e.id)
                 return (
-                  <Link key={e.id} href={`/eventos/${e.id}`} className="block rounded-md hover:bg-muted/60">
+                  <Link key={e.id} href={`/eventos/${e.id}`} className="block rounded-md px-2 py-1.5 transition-colors duration-150 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-[15px] font-semibold">{e.nombre}</p>
-                      <p className="text-[13px] text-muted-foreground">vence {formatFecha(e.fecha_limite, true)}</p>
+                      <p className="text-[15px] font-semibold text-ink">{e.nombre}</p>
+                      <p className="money text-xs text-ink-muted">vence {formatFecha(e.fecha_limite, true)}</p>
                     </div>
                     <ProgressBar value={p?.pagadas ?? 0} committed={p?.con_acuerdo ?? 0} total={p?.total ?? 0} className="mt-1" />
                   </Link>
                 )
               })}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Requieren tu revisión ({requieren.length})</CardTitle>
-              {items.length > 0 ? (
-                <CardAction>
-                  <Link href="/tesorero/comprobantes" className="text-[13px] underline underline-offset-2">
-                    Ver los {items.length} pendientes
-                  </Link>
-                </CardAction>
-              ) : null}
-            </CardHeader>
-            <CardContent>
+            </div>
+          </section>
+
+          <hr className="border-border" />
+
+          <section>
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 className="text-[15px] font-semibold text-ink">Requieren tu revisión ({requieren.length})</h2>
+              {items.length > 0 ? <Link href="/tesorero/comprobantes" className="text-[13px] font-medium text-club hover:underline focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">Ver los {items.length} pendientes</Link> : null}
+            </div>
+            <div className="mt-2">
               {requieren.length === 0 ? (
-                <p className="text-muted-foreground">
-                  {items.length ? "Los pendientes traen propuesta clara." : "Sin comprobantes por revisar."}
-                </p>
+                <p className="text-sm text-muted-foreground">{items.length ? "Los pendientes traen propuesta clara." : "No hay comprobantes pendientes por revisar — estás al día."}</p>
               ) : (
                 <PendientesList items={requieren} reglas={nombresReglas} limit={8} hideMore />
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </section>
+
+          <hr className="border-border" />
           <ActivityPanel />
         </div>
 
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>En mora ({mora.length})</CardTitle>
-              <CardAction>
-                <Link href="/tesorero/mora" className="text-[13px] underline underline-offset-2">
-                  Ver todos
-                </Link>
-              </CardAction>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-1">
-                {mora
-                  .slice(-6)
-                  .reverse()
-                  .map((m) => (
-                    <li key={m.id}>
-                      <Link href={`/jugadores/${m.id}`} className="hover:underline">
-                        {m.nombre}
-                      </Link>
-                    </li>
-                  ))}
-              </ul>
-            </CardContent>
-          </Card>
-        </div>
+        <section aria-label="En mora">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-[15px] font-semibold text-ink">En mora ({mora.length})</h2>
+            <Link href="/tesorero/mora" className="text-[13px] font-medium text-club hover:underline focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">Ver todos</Link>
+          </div>
+          {mora.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Nadie en mora.</p> : (
+            <ul className="mt-2 divide-y divide-border">
+              {mora.slice(0, 6).map((m) => (
+                <li key={m.id}>
+                  <Link href={`/jugadores/${m.id}`} className="flex items-center gap-3 py-2.5 transition-colors duration-150 hover:bg-subtle focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">
+                    <JugadorAvatar nombre={m.nombre} />
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-ink">{m.nombre}</span><span className="text-xs text-ink-muted">{m.categoria ?? "Sin categoría"}</span></span>
+                    <StateChip estado="mora" />
+                    <span className="money text-right text-sm font-semibold text-ink">{formatCOP(m.monto_vencido)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   )

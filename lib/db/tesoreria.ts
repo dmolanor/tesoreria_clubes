@@ -133,7 +133,12 @@ export async function enMora(sb: Supabase, clubId: string, hoy: string) {
   return (miembros ?? [])
     .map((m) => {
       const vencidas = (pendientes.get(m.id) ?? []).filter((p) => p.fecha_limite < hoy)
-      return { ...m, vencidas: vencidas.length, desde: vencidas[0]?.fecha_limite ?? hoy }
+      return {
+        ...m,
+        vencidas: vencidas.length,
+        desde: vencidas[0]?.fecha_limite ?? hoy,
+        monto_vencido: vencidas.reduce((s, p) => s + p.saldo_pendiente, 0),
+      }
     })
     .sort((a, b) => a.desde.localeCompare(b.desde))
 }

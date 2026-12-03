@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { CalendarDays, Wallet } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { ActionForm } from "@/components/action-form"
@@ -37,39 +38,46 @@ export function DesgloseEditor({ comprobanteId, monto, filas }: { comprobanteId:
             {filas.map((f) => {
               const v = valores[f.obligacion_id] || 0
               const cambiado = v !== f.propuesto
+              const reglaLimpia = f.regla?.replace(/^propuesto por /, "").replaceAll('"', "").trim()
+              const reglaVisible = reglaLimpia && !reglaLimpia.includes(f.evento) ? reglaLimpia : null
               return (
                 <li key={f.obligacion_id} className="grid grid-cols-[1fr_130px] items-center gap-3 py-2.5">
                   <div className="min-w-0">
-                    <p className="font-medium">{f.evento}</p>
-                    <p className="text-[13px] text-muted-foreground">
-                      Vence {formatFecha(f.fecha_limite, true)} · debe {formatCOP(f.saldo)}
-                      {f.propuesto > 0 && !cambiado ? <span className="text-raza"> · {f.regla}</span> : null}
-                      {cambiado ? <span className="text-warn"> · ajuste manual</span> : null}
+                    <p className="font-medium text-ink">{f.evento}</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] text-ink-secondary">
+                      <span className="inline-flex items-center gap-1.5">
+                        <CalendarDays aria-hidden className="size-3.5 shrink-0 text-ink-muted" strokeWidth={1.75} />
+                        Vence <span className="tabular-nums">{formatFecha(f.fecha_limite, true)}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Wallet aria-hidden className="size-3.5 shrink-0 text-ink-muted" strokeWidth={1.75} />
+                        Debe <strong className="money font-semibold text-ink">{formatCOP(f.saldo)}</strong>
+                      </span>
+                      {f.propuesto > 0 && !cambiado && reglaVisible ? <span className="rounded-md bg-subtle px-1.5 py-0.5 text-xs font-medium text-ink-secondary">{reglaVisible}</span> : null}
+                      {cambiado ? <span className="rounded-md bg-warn-soft px-1.5 py-0.5 text-xs font-medium text-warn">Ajuste manual</span> : null}
                     </p>
                   </div>
                   <Input
                     name={`monto:${f.obligacion_id}`}
                     inputMode="numeric"
                     aria-label={`Monto para ${f.evento}`}
-                    value={v ? String(v) : ""}
+                    value={v ? v.toLocaleString("es-CO") : ""}
                     placeholder="0"
                     onChange={(e) => setValores((p) => ({ ...p, [f.obligacion_id]: Number(e.target.value.replace(/[^\d]/g, "")) }))}
-                    className={cn("text-right tabular-nums", v > f.saldo && "border-warn")}
+                    className={cn("money text-right", v > f.saldo && "border-warn")}
                   />
                 </li>
               )
             })}
           </ul>
-          <div className="mt-3 space-y-0.5 border-t border-border pt-3 text-[14px]">
-            <p>
-              Asignado <strong className="tabular-nums">{formatCOP(asignado)}</strong> de {formatCOP(monto)}
-            </p>
-            {sobrante > 0 ? <p>{formatCOP(sobrante)} quedan como saldo a favor del jugador</p> : null}
-            {sobrante < 0 ? <p className="font-medium text-warn">Te pasaste por {formatCOP(-sobrante)}</p> : null}
-            {excedidas.length ? <p className="font-medium text-warn">Hay líneas por encima de lo que se debe</p> : null}
-          </div>
+          <dl className="mt-3 space-y-1 border-t border-border pt-3 text-[14px]">
+            <div className="flex items-baseline justify-between gap-4"><dt className="text-ink-secondary">Asignado</dt><dd className="money font-semibold text-ink">{formatCOP(asignado)} <span className="font-normal text-ink-muted">de {formatCOP(monto)}</span></dd></div>
+            {sobrante > 0 ? <div className="flex items-baseline justify-between gap-4"><dt className="text-ink-secondary">Saldo a favor</dt><dd className="money text-ink">{formatCOP(sobrante)}</dd></div> : null}
+            {sobrante < 0 ? <div className="flex items-baseline justify-between gap-4"><dt className="font-medium text-warn">Te pasaste por</dt><dd className="money font-semibold text-warn">{formatCOP(-sobrante)}</dd></div> : null}
+            {excedidas.length ? <p className="font-medium text-warn">Hay líneas por encima de lo que se debe.</p> : null}
+          </dl>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button type="submit" disabled={pending || invalido} className="bg-raza text-white hover:bg-raza/90">
+            <Button type="submit" disabled={pending || invalido}>
               {pending ? "Aceptando…" : editado ? "Aceptar con ajustes" : "Aceptar propuesta"}
             </Button>
             {editado ? (

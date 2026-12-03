@@ -26,7 +26,7 @@ export function NuevoEvento({ jugadores, categorias }: { jugadores: JugadorOpcio
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="bg-raza text-white hover:bg-raza/90">
+        <Button>
           <Plus /> Nuevo evento de cobro
         </Button>
       </DialogTrigger>

@@ -21,12 +21,13 @@ export function CuotasTabla({ pagado, cuotas }: { pagado: number; cuotas: Acuerd
   return (
     <ul className="divide-y divide-border">
       {filas.map((c) => (
-        <li key={c.numero} className="flex items-baseline justify-between gap-3 py-1.5 text-[14px]">
-          <span className="flex items-center gap-2">
+        <li key={c.numero} className="flex items-baseline gap-3 py-1.5 text-[14px]">
+          <span className="flex w-24 shrink-0 items-center gap-2 font-medium text-ink">
             <StatusDot estado={c.cubierta ? "al_dia" : "pendiente"} />
-            Cuota {c.numero} · {formatFecha(c.fecha)}
+            Cuota {c.numero}
           </span>
-          <span className={cn("tabular-nums", c.cubierta && "text-muted-foreground")}>{formatCOP(c.monto)}</span>
+          <span className="money flex-1 text-[13px] text-ink-muted">{formatFecha(c.fecha, true)}</span>
+          <span className={cn("money shrink-0 font-medium text-ink", c.cubierta && "text-ink-muted")}>{formatCOP(c.monto)}</span>
         </li>
       ))}
     </ul>
@@ -41,16 +42,19 @@ export function AcuerdoItem({ acuerdo }: { acuerdo: AcuerdoVista }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <Link href={`/jugadores/${acuerdo.miembro_id}`} className="hover:underline">
-            {acuerdo.miembro}
-          </Link>{" "}
-          <span className="text-[13px] font-medium text-muted-foreground">· {acuerdo.evento}</span>
-        </CardTitle>
-        <p className="text-[13px] text-muted-foreground">
-          {formatCOP(total)} en {acuerdo.cuotas.length} {acuerdo.cuotas.length === 1 ? "cuota" : "cuotas"} · van {formatCOP(acuerdo.pagado_deuda)} de{" "}
-          {formatCOP(acuerdo.monto_deuda)}
-        </p>
+        <div className="flex items-baseline justify-between gap-4">
+          <CardTitle>
+            <Link href={`/jugadores/${acuerdo.miembro_id}`} className="hover:underline">
+              {acuerdo.miembro}
+            </Link>
+          </CardTitle>
+          <span className="money shrink-0 text-[15px] font-bold text-ink">{formatCOP(total)}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+          <span className="rounded-md bg-subtle px-1.5 py-0.5 text-xs font-medium text-ink-secondary">{acuerdo.evento}</span>
+          <span>{acuerdo.cuotas.length} {acuerdo.cuotas.length === 1 ? "cuota" : "cuotas"}</span>
+          <span>Van <span className="money font-medium text-ink">{formatCOP(acuerdo.pagado_deuda)}</span> de <span className="money">{formatCOP(acuerdo.monto_deuda)}</span></span>
+        </div>
       </CardHeader>
       <CardContent className="space-y-3">
         <CuotasTabla pagado={acuerdo.pagado_deuda} cuotas={acuerdo.cuotas} />

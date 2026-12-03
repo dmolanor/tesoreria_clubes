@@ -8,9 +8,9 @@ import { eliminarReglaAction, moverReglaAction, toggleReglaAction } from "@/app/
 import { cn } from "@/lib/utils"
 
 const DESCRIPCION = {
-  monto_exacto: "Si lo que queda del pago coincide exactamente con lo que se debe de un cobro, va a ese cobro, sin importar si hay deudas más antiguas.",
-  evento_especifico: "Este cobro se cubre antes que cualquier otro mientras la regla esté activa.",
-  mas_antiguo_primero: "Lo que quede se aplica a la deuda con fecha límite más antigua, y así sucesivamente. Siempre va de última y no se puede desactivar.",
+  monto_exacto: "Coincidencia exacta con un cobro, aunque haya deudas más antiguas.",
+  evento_especifico: "Este cobro se cubre antes que cualquier otro.",
+  mas_antiguo_primero: "Deuda más antigua primero. Siempre última, no se puede desactivar.",
 }
 
 // Tesorero edita; administrador ve en modo lectura (docs/03).
@@ -25,16 +25,12 @@ export default async function ReglasPage() {
   const eventos = (activos ?? []).filter((e) => !conRegla.has(e.id))
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-ink">Reglas de conciliación</h1>
+        <p className="mt-0.5 text-sm text-ink-secondary">Se evalúan en este orden sobre lo que queda del pago{!puedeEditar ? " — solo el tesorero puede cambiarlas" : ""}.</p>
+      </div>
       <Card>
-        <CardHeader>
-          <CardTitle>Reglas de conciliación</CardTitle>
-          <CardDescription>
-            Cuando llega un comprobante, las reglas activas se evalúan en este orden sobre lo que queda del pago. Lo que sobre al final
-            queda como saldo a favor del jugador. Siempre puedes ajustar la propuesta antes de aceptar.
-            {!puedeEditar ? " Solo el tesorero puede cambiarlas." : ""}
-          </CardDescription>
-        </CardHeader>
         <CardContent>
           <ol className="space-y-2">
             {reglas.map((r, i) => {

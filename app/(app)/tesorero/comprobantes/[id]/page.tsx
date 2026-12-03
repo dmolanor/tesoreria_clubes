@@ -1,11 +1,13 @@
 import Link from "next/link"
+import { ArrowLeft } from "lucide-react"
 import { notFound } from "next/navigation"
 import { pageSession } from "@/lib/auth/page"
 import { bandeja, reglasDelClub } from "@/lib/db/tesoreria"
 import { comprobantesDe, estadoCuenta, urlsFirmadas } from "@/lib/db/cuenta"
 import { formatCOP, formatFecha } from "@/lib/format"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { StatusDot } from "@/components/status-dot"
+import { JugadorAvatar } from "@/components/jugador-avatar"
+import { StateChip } from "@/components/state-chip"
 import { DesgloseEditor, type FilaDesglose } from "@/components/tesorero/desglose-editor"
 import { RechazarForm } from "@/components/tesorero/rechazar-form"
 
@@ -45,8 +47,8 @@ export default async function RevisarComprobante(props: PageProps<"/tesorero/com
 
   return (
     <div className="space-y-4">
-      <Link href="/tesorero/comprobantes" className="text-[13px] text-muted-foreground hover:underline">
-        ← Comprobantes
+      <Link href="/tesorero/comprobantes" className="inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-secondary hover:text-ink">
+        <ArrowLeft className="size-4" /> Comprobantes
       </Link>
       <div className="grid gap-6 md:grid-cols-[minmax(0,340px)_1fr]">
         <Card>
@@ -70,17 +72,23 @@ export default async function RevisarComprobante(props: PageProps<"/tesorero/com
 
         <Card>
           <CardHeader>
-            <CardTitle>
-              {base.miembros?.nombre} · <span className="tabular-nums">{formatCOP(c.monto)}</span>
-            </CardTitle>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
-              <span>Pagó el {formatFecha(c.fecha_pago)}</span>
-              <StatusDot estado={cuenta.estado} label />
-              <span>debe {formatCOP(cuenta.total_pendiente)}</span>
-              {cuenta.saldo_a_favor > 0 ? <span>· {formatCOP(cuenta.saldo_a_favor)} a favor</span> : null}
-              <Link href={`/jugadores/${base.miembro_id}`} className="underline underline-offset-2">
-                ver jugador
-              </Link>
+            <div className="flex items-start gap-3">
+              {base.miembros?.nombre ? <JugadorAvatar nombre={base.miembros.nombre} className="mt-0.5 size-9 text-[13px]" /> : null}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-4">
+                  <CardTitle className="truncate">{base.miembros?.nombre}</CardTitle>
+                  <span className="money shrink-0 text-lg font-bold text-ink">{formatCOP(c.monto)}</span>
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-ink-secondary">
+                  <span className="money">Pagó el {formatFecha(c.fecha_pago, true)}</span>
+                  <StateChip estado={cuenta.estado} />
+                  <span>Debe <strong className="money text-ink">{formatCOP(cuenta.total_pendiente)}</strong></span>
+                  {cuenta.saldo_a_favor > 0 ? <span className="money text-club">{formatCOP(cuenta.saldo_a_favor)} a favor</span> : null}
+                  <Link href={`/jugadores/${base.miembro_id}`} className="font-medium text-club hover:underline">
+                    Ver jugador
+                  </Link>
+                </div>
+              </div>
             </div>
           </CardHeader>
           <CardContent>

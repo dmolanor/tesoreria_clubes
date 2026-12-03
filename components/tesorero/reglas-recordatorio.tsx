@@ -88,7 +88,7 @@ export function ReglasRecordatorio({ reglas }: { reglas: ReglaRecordatorio[] }) 
       <div className="flex justify-end">
         <Dialog open={crearOpen} onOpenChange={setCrearOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-raza text-white hover:bg-raza/90">
+            <Button size="sm">
               <Plus /> Nuevo recordatorio
             </Button>
           </DialogTrigger>
@@ -108,8 +108,10 @@ export function ReglasRecordatorio({ reglas }: { reglas: ReglaRecordatorio[] }) 
               <p className="text-[15px] font-semibold">
                 {r.nombre} {!r.activa ? <span className="text-[13px] font-medium text-muted-foreground">(pausado)</span> : null}
               </p>
-              <p className="text-[13px] text-muted-foreground">
-                {TIPO_LABEL[r.tipo]} · {descripcion(r)} · por {r.canal === "correo" ? "correo" : "WhatsApp"}
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+                <span className="rounded-md bg-subtle px-1.5 py-0.5 text-xs font-medium text-ink-secondary">{TIPO_LABEL[r.tipo]}</span>
+                <span>{descripcion(r)}</span>
+                <span className="text-ink-muted">{r.canal === "correo" ? "Correo" : "WhatsApp"}</span>
               </p>
             </div>
             <div className="flex shrink-0 gap-2">

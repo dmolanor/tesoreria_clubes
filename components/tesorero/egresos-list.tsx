@@ -16,21 +16,18 @@ export function EgresosList({ items, soportes }: { items: EgresoMes[]; soportes:
         return (
           <li key={e.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className={cn("min-w-0", anulado && "text-faint")}>
-              <p className="text-[15px] font-semibold">
-                <span className={cn(anulado && "line-through")}>
-                  {e.concepto} · <span className="tabular-nums">{formatCOP(e.monto)}</span>
-                </span>
-                {anulado ? <span className="ml-2 text-[13px] font-medium">Anulado</span> : null}
-              </p>
-              <p className="text-[13px] text-muted-foreground">
-                {CATEGORIA_EGRESO_LABEL[e.categoria]} · {formatFecha(e.fecha)}
+              <div className="flex items-baseline justify-between gap-4">
+                <p className={cn("truncate text-[15px] font-semibold text-ink", anulado && "line-through")}>{e.concepto}</p>
+                <p className="money shrink-0 text-[15px] font-bold text-ink">{formatCOP(e.monto)}</p>
+              </div>
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+                <span className="rounded-md bg-subtle px-1.5 py-0.5 text-xs font-medium text-ink-secondary">{CATEGORIA_EGRESO_LABEL[e.categoria]}</span>
+                <span className="money">{formatFecha(e.fecha, true)}</span>
+                {anulado ? <span className="font-medium text-warn">Anulado</span> : null}
                 {href ? (
-                  <>
-                    {" · "}
-                    <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-raza focus-visible:outline-none">
-                      Ver soporte
-                    </a>
-                  </>
+                  <a href={href} target="_blank" rel="noreferrer" className="font-medium text-club hover:underline focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">
+                    Ver soporte
+                  </a>
                 ) : null}
               </p>
             </div>

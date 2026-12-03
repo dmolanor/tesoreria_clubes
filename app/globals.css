@@ -8,7 +8,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
-  --font-mono: ui-monospace, monospace;
+  --font-mono: var(--font-plex-mono, ui-monospace, monospace);
   --font-heading: var(--font-sans);
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -26,50 +26,75 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --color-raza: var(--raza);
-  --color-warn: var(--warn);
-  --color-faint: var(--faint);
-  --color-paper: var(--paper);
-  --color-ink: var(--ink);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-raza: var(--club-primary);
+  --color-club: var(--club-primary);
+  --color-club-hover: var(--club-primary-hover);
+  --color-club-soft: var(--club-primary-soft);
+  --color-warn: var(--status-warn);
+  --color-warn-soft: var(--status-warn-soft);
+  --color-danger: var(--status-danger);
+  --color-faint: var(--ink-muted);
+  --color-paper: var(--bg-frame);
+  --color-frame: var(--bg-frame);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.75rem;
+  --radius-4xl: 0.75rem;
 }
 
-/* Tokens de DESIGN.md — no usar los defaults de shadcn tal cual. */
 :root {
-  --ink: #1c1c1c;
-  --paper: #faf9f6;
-  --surface: #ffffff;
-  --line: #d4d4d4;
-  --muted-ink: #737373;
-  --faint: #a3a3a3;
-  --raza: #0e6b5c;
-  --warn: #b45309;
+  --bg-frame: #f4f5f7;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f8fafc;
+  --border-subtle: #e5e7eb;
+  --border-strong: #d1d5db;
+  --ink-primary: #0f172a;
+  --ink-secondary: #475569;
+  --ink-muted: #94a3b8;
+  --club-primary: #059669;
+  --club-primary-hover: #047857;
+  --club-primary-soft: #ecfdf5;
+  --status-warn: #d97706;
+  --status-warn-soft: #fffbeb;
+  --status-danger: #dc2626;
 
-  --background: var(--paper);
-  --foreground: var(--ink);
-  --card: var(--surface);
-  --card-foreground: var(--ink);
-  --popover: var(--surface);
-  --popover-foreground: var(--ink);
-  --primary: var(--ink);
-  --primary-foreground: var(--paper);
-  --secondary: #f1efea;
-  --secondary-foreground: var(--ink);
-  --muted: #f1efea;
-  --muted-foreground: var(--muted-ink);
-  --accent: #eef5f3;
-  --accent-foreground: var(--ink);
-  --destructive: var(--warn);
-  --border: var(--line);
-  --input: var(--line);
-  --ring: var(--raza);
-  --radius: 0.75rem;
+  /* Alias de compatibilidad para componentes aún no migrados */
+  --ink: var(--ink-primary);
+  --paper: var(--bg-frame);
+  --surface: var(--bg-surface);
+  --line: var(--border-subtle);
+  --muted-ink: var(--ink-secondary);
+  --faint: var(--ink-muted);
+  --raza: var(--club-primary);
+  --warn: var(--status-warn);
+
+  --background: var(--bg-frame);
+  --foreground: var(--ink-primary);
+  --card: var(--bg-surface);
+  --card-foreground: var(--ink-primary);
+  --popover: var(--bg-surface);
+  --popover-foreground: var(--ink-primary);
+  --primary: var(--club-primary);
+  --primary-foreground: #ffffff;
+  --secondary: var(--bg-subtle);
+  --secondary-foreground: var(--ink-primary);
+  --muted: var(--bg-subtle);
+  --muted-foreground: var(--ink-secondary);
+  --accent: var(--club-primary-soft);
+  --accent-foreground: var(--ink-primary);
+  --destructive: var(--status-danger);
+  --border: var(--border-subtle);
+  --input: var(--border-subtle);
+  --ring: var(--club-primary);
+  --radius: 0.5rem;
 }
 
 @layer base {
@@ -93,8 +118,15 @@
 
 .label-caps {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--muted-ink);
+  letter-spacing: 0.04em;
+  color: var(--ink-secondary);
+}
+
+/* Dinero, porcentajes y fechas: mono tabular, alineado a la derecha donde se usa */
+.money {
+  font-family: var(--font-plex-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
