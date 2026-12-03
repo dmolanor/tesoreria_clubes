@@ -20,12 +20,12 @@ export function CompletarRegistroForm({ nombre }: { nombre: string }) {
             <Label htmlFor="telefono">Celular</Label>
             <Input id="telefono" name="telefono" type="tel" inputMode="tel" required autoComplete="tel" placeholder="300 123 4567" />
           </div>
-          <Button type="submit" disabled={pending} className="w-full bg-raza text-white hover:bg-raza/90">
+          <Button type="submit" disabled={pending} className="w-full bg-club text-white hover:bg-club-hover">
             {pending ? "Guardando…" : "Guardar y entrar"}
           </Button>
           <Link
             href="/"
-            className="flex h-11 items-center justify-center rounded-lg text-[13px] underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-raza"
+            className="flex h-11 items-center justify-center rounded-lg text-[13px] underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-club"
           >
             Ahora no
           </Link>

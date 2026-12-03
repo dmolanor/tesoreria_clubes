@@ -48,7 +48,7 @@ export function SortableHead({
         href={`${pathname}?${qs}`}
         scroll={false}
         className={cn(
-          "-mx-2 inline-flex h-10 items-center gap-1 rounded-md px-2 transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-raza focus-visible:outline-none motion-reduce:transition-none",
+          "-mx-2 inline-flex h-10 items-center gap-1 rounded-md px-2 transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none motion-reduce:transition-none",
           align === "right" && "flex-row-reverse",
           activo && "text-foreground",
         )}

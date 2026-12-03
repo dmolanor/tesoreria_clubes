@@ -14,7 +14,7 @@ export function SubirComprobante({ sugerido, hoy }: { sugerido?: number; hoy: st
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="lg" className="h-12 w-full bg-raza text-white hover:bg-raza/90 sm:w-auto sm:px-6">
+        <Button size="lg" className="h-12 w-full bg-club text-white hover:bg-club-hover sm:w-auto sm:px-6">
           <Upload /> Subir comprobante
         </Button>
       </DialogTrigger>
@@ -40,7 +40,7 @@ export function SubirComprobante({ sugerido, hoy }: { sugerido?: number; hoy: st
                 <Label htmlFor="archivo">Foto o PDF del comprobante</Label>
                 <Input id="archivo" name="archivo" type="file" required accept="image/*,application/pdf" />
               </div>
-              <Button type="submit" disabled={pending} className="w-full bg-raza text-white hover:bg-raza/90">
+              <Button type="submit" disabled={pending} className="w-full bg-club text-white hover:bg-club-hover">
                 {pending ? "Enviando…" : "Enviar comprobante"}
               </Button>
             </>

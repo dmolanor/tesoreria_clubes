@@ -17,7 +17,7 @@ export function AprobarLote({ mes, pendientes }: { mes: string; pendientes: numb
         <Button
           type="button"
           disabled={pending}
-          className="bg-raza text-white hover:bg-raza/90"
+          className="bg-club text-white hover:bg-club-hover"
           onClick={() =>
             start(async () => {
               const r = await aprobarPendientesDelMesAction(mes)
@@ -45,7 +45,7 @@ export function AprobarLote({ mes, pendientes }: { mes: string; pendientes: numb
                 </ul>
                 <Link
                   href="/tesorero/comprobantes"
-                  className="mt-1 inline-block font-medium underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-raza focus-visible:outline-none"
+                  className="mt-1 inline-block font-medium underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none"
                 >
                   Revisarlos en Comprobantes
                 </Link>

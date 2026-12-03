@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { ActionForm } from "@/components/action-form"
 import { ActionButton } from "@/components/action-button"
 import { StatusDot } from "@/components/status-dot"
+import { CategoriaTag } from "@/components/categoria-tag"
 import { ajustarCuotasAction, cancelarAcuerdoAction } from "@/app/actions/acuerdos"
 import { estadoCuotas } from "@/lib/acuerdos"
 import type { AcuerdoVista } from "@/lib/db/acuerdos"
@@ -34,7 +35,7 @@ export function CuotasTabla({ pagado, cuotas }: { pagado: number; cuotas: Acuerd
   )
 }
 
-export function AcuerdoItem({ acuerdo }: { acuerdo: AcuerdoVista }) {
+export function AcuerdoItem({ acuerdo, evidenciaUrl }: { acuerdo: AcuerdoVista; evidenciaUrl?: string }) {
   const [open, setOpen] = useState(false)
   const [cuotas, setCuotas] = useState(() => acuerdo.cuotas.map((c) => ({ fecha: c.fecha, monto: String(c.monto) })))
   const total = acuerdo.cuotas.reduce((s, c) => s + c.monto, 0)
@@ -43,10 +44,11 @@ export function AcuerdoItem({ acuerdo }: { acuerdo: AcuerdoVista }) {
     <Card>
       <CardHeader>
         <div className="flex items-baseline justify-between gap-4">
-          <CardTitle>
+          <CardTitle className="flex flex-wrap items-center gap-2">
             <Link href={`/jugadores/${acuerdo.miembro_id}`} className="hover:underline">
               {acuerdo.miembro}
             </Link>
+            <CategoriaTag categoria={acuerdo.categoria} />
           </CardTitle>
           <span className="money shrink-0 text-[15px] font-bold text-ink">{formatCOP(total)}</span>
         </div>
@@ -58,6 +60,11 @@ export function AcuerdoItem({ acuerdo }: { acuerdo: AcuerdoVista }) {
       </CardHeader>
       <CardContent className="space-y-3">
         <CuotasTabla pagado={acuerdo.pagado_deuda} cuotas={acuerdo.cuotas} />
+        {evidenciaUrl ? (
+          <a href={evidenciaUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-[13px] font-medium text-club hover:underline">
+            Ver evidencia
+          </a>
+        ) : null}
         {acuerdo.notas ? <p className="text-[13px] text-muted-foreground">{acuerdo.notas}</p> : null}
         <div className="flex flex-wrap gap-2">
           <Dialog

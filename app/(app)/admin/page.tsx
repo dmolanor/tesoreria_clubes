@@ -3,7 +3,9 @@ import { Send } from "lucide-react"
 import { pageSession } from "@/lib/auth/page"
 import { categoriasDelClub, eventosDelClub, miembrosSinCuenta, opcionesJugadores, progresoEventos } from "@/lib/db/admin"
 import { paginaBitacora } from "@/lib/db/bitacora"
-import { diasEntre, formatCOP, formatFecha, hoyISO, relativoVencimiento } from "@/lib/format"
+import { kpisClub } from "@/lib/db/kpis"
+import { diasEntre, formatCOP, formatFecha, formatMes, hoyISO, relativoVencimiento } from "@/lib/format"
+import { TareasPendientes } from "@/components/tareas/tareas-pendientes"
 import { ProgressBar } from "@/components/progress-bar"
 import { NuevoEvento } from "@/components/admin/nuevo-evento"
 import { ActivityListHeader, ActivityPanel, ActivityRow } from "@/components/activity-panel"
@@ -17,13 +19,15 @@ export default async function AdminHome() {
   const s = await pageSession("administrativo")
   const sb = s.supabase
   const hoy = hoyISO()
-  const [eventos, progreso, jugadores, categorias, sinCuenta, cambios] = await Promise.all([
+  const mesActual = `${hoy.slice(0, 7)}-01`
+  const [eventos, progreso, jugadores, categorias, sinCuenta, cambios, kpis] = await Promise.all([
     eventosDelClub(sb, s.club_id),
     progresoEventos(sb, s.club_id),
     opcionesJugadores(sb, s.club_id),
     categoriasDelClub(sb, s.club_id),
     miembrosSinCuenta(sb, s.club_id),
     paginaBitacora(sb, s.club_id, { tipos: ["jugador_estado_cambiado", "jugador_creado"] }),
+    kpisClub(sb, s.club_id, mesActual),
   ])
   const cambiosRecientes = cambios.items.slice(0, 5)
 
@@ -49,6 +53,26 @@ export default async function AdminHome() {
           <NuevoEvento jugadores={jugadores} categorias={categorias} />
         </div>
       </div>
+
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-4" aria-label="Resumen del club">
+        <div>
+          <dt className="text-[13px] font-medium text-ink-secondary">Recaudo de {formatMes(mesActual).toLowerCase()}</dt>
+          <dd className="money mt-0.5 text-xl font-bold text-ink">{formatCOP(kpis.recaudo.recaudado)}</dd>
+          <dd className="money text-xs text-ink-muted">de {formatCOP(kpis.recaudo.totalEsperado)} — {kpis.recaudo.pct}%</dd>
+        </div>
+        <div>
+          <dt className="text-[13px] font-medium text-ink-secondary">Jugadores en mora</dt>
+          <dd className="money mt-0.5 text-xl font-bold text-ink">{kpis.jugadoresEnMora}</dd>
+        </div>
+        <div>
+          <dt className="text-[13px] font-medium text-ink-secondary">Monto en mora</dt>
+          <dd className="money mt-0.5 text-xl font-bold text-warn">{formatCOP(kpis.montoEnMora)}</dd>
+        </div>
+        <div>
+          <dt className="text-[13px] font-medium text-ink-secondary">Saldo a favor del club</dt>
+          <dd className="money mt-0.5 text-xl font-bold text-ink">{formatCOP(kpis.saldoAFavorClub)}</dd>
+        </div>
+      </dl>
 
       <section>
         <h2 className="text-[15px] font-semibold text-ink">Cobros que necesitan seguimiento</h2>
@@ -100,6 +124,7 @@ export default async function AdminHome() {
 
       <hr className="border-border" />
       <ActivityPanel />
+      <TareasPendientes clubId={s.club_id} esAdmin />
     </div>
   )
 }

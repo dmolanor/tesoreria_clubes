@@ -25,7 +25,7 @@ export function MagicLinkForm() {
             <Label htmlFor="correo">Tu correo</Label>
             <Input id="correo" name="correo" type="email" autoComplete="email" required placeholder="nombre@correo.com" />
           </div>
-          <Button type="submit" disabled={pending} className="w-full bg-raza text-white hover:bg-raza/90">
+          <Button type="submit" disabled={pending} className="w-full bg-club text-white hover:bg-club-hover">
             {pending ? "Enviando…" : "Enviarme un enlace para entrar"}
           </Button>
         </>

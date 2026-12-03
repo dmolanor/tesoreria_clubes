@@ -21,7 +21,7 @@ export function RoleSwitcher({ roles, activo }: { roles: Rol[]; activo: Rol }) {
           disabled={pending}
           onClick={() => rol !== activo && start(() => cambiarRol(rol))}
           className={cn(
-            "h-9 rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-raza focus-visible:outline-none sm:h-8",
+            "h-9 rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none sm:h-8",
             rol === activo && "bg-card text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)]",
           )}
         >

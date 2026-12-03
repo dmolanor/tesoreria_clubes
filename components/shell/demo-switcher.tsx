@@ -22,7 +22,7 @@ export function DemoSwitcher({ users, currentId }: { users: { destacados: DemoUs
         name="miembro_id"
         defaultValue={currentId}
         onChange={() => form.current?.requestSubmit()}
-        className="h-9 max-w-44 rounded-lg border border-dashed border-faint bg-card px-2 text-[13px] focus-visible:ring-2 focus-visible:ring-raza focus-visible:outline-none"
+        className="h-9 max-w-44 rounded-lg border border-dashed border-faint bg-card px-2 text-[13px] focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none"
       >
         <optgroup label="Roles especiales">
           {users.destacados.map((u) => (

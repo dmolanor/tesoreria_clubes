@@ -1,6 +1,7 @@
 import { pageSession } from "@/lib/auth/page"
 import { comprobantesDe, estadoCuenta, obligacionesDe, urlsFirmadas } from "@/lib/db/cuenta"
 import { acuerdosDeMiembro } from "@/lib/db/acuerdos"
+import { tareasDeMiembro } from "@/lib/db/tareas"
 import { cobrosDelAño } from "@/lib/db/calendario"
 import { formatCOP, formatFecha, hoyISO, relativoVencimiento } from "@/lib/format"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -9,6 +10,7 @@ import { StatusDot } from "@/components/status-dot"
 import { StateChip } from "@/components/state-chip"
 import { SubirComprobante } from "@/components/jugador/subir-comprobante"
 import { AcuerdosPago } from "@/components/jugador/acuerdos-pago"
+import { TareasJugador } from "@/components/jugador/tareas-jugador"
 import { CalendarioPagos } from "@/components/jugador/calendario-pagos"
 import { cn } from "@/lib/utils"
 
@@ -17,11 +19,12 @@ export default async function JugadorHome() {
   const sb = s.supabase
   const hoy = hoyISO()
   const año = Number(hoy.slice(0, 4))
-  const [cuenta, obligaciones, comprobantes, acuerdos, calendario] = await Promise.all([
+  const [cuenta, obligaciones, comprobantes, acuerdos, tareas, calendario] = await Promise.all([
     estadoCuenta(sb, s.club_id, s.usuario.id),
     obligacionesDe(sb, s.usuario.id),
     comprobantesDe(sb, { miembroId: s.usuario.id }),
     acuerdosDeMiembro(sb, s.usuario.id),
+    tareasDeMiembro(sb, s.usuario.id),
     cobrosDelAño(sb, s.club_id, s.usuario.id, año),
   ])
   const urls = await urlsFirmadas(sb, comprobantes.map((c) => c.archivo_path))
@@ -79,6 +82,8 @@ export default async function JugadorHome() {
 
       <AcuerdosPago acuerdos={acuerdos} />
 
+      <TareasJugador tareas={tareas} />
+
       <CalendarioPagos año={año} meses={calendario.meses} hoy={hoy} />
 
       <Card>
@@ -130,7 +135,7 @@ export default async function JugadorHome() {
                     <div className="flex items-baseline justify-between gap-4">
                       <span className="flex flex-wrap items-center gap-2 text-[13px] text-ink-secondary">
                         <span className="money">{formatFecha(c.fecha_pago, true)}</span>
-                        <StateChip estado={c.estado} />
+                        {c.esCruce ? <span className="rounded-md bg-club-soft px-2 py-0.5 text-xs font-medium text-club">Cruce</span> : <StateChip estado={c.estado} />}
                         {href ? <a href={href} target="_blank" className="font-medium text-club hover:underline">Ver</a> : null}
                       </span>
                       <span className="money shrink-0 text-[15px] font-bold text-ink">{formatCOP(c.monto)}</span>

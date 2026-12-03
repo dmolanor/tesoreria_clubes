@@ -4,6 +4,7 @@ import { diaLocal, formatCOP, formatFecha } from "@/lib/format"
 import { ActionButton } from "@/components/action-button"
 import { Button } from "@/components/ui/button"
 import { JugadorAvatar } from "@/components/jugador-avatar"
+import { CategoriaTag } from "@/components/categoria-tag"
 import { aceptarPropuestaAction } from "@/app/actions/comprobantes"
 
 const CANAL_LABEL: Record<string, string> = { whatsapp: "WhatsApp", wompi: "Wompi" }
@@ -35,7 +36,10 @@ export function PendientesList({
               <JugadorAvatar nombre={c.miembro} className="mt-0.5 size-9 text-[13px]" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-4">
-                  <p className="truncate text-[15px] font-semibold text-ink">{c.miembro}</p>
+                  <p className="flex min-w-0 items-center gap-2 truncate text-[15px] font-semibold text-ink">
+                    <span className="truncate">{c.miembro}</span>
+                    <CategoriaTag categoria={c.categoria} />
+                  </p>
                   <p className="money shrink-0 text-[15px] font-bold text-ink">{formatCOP(c.monto)}</p>
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-secondary">

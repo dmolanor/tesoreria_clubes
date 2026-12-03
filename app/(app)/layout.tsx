@@ -12,6 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     "--club-primary": tema.primary,
     "--club-primary-hover": tema.hover,
     "--club-primary-soft": tema.soft,
+    "--club-primary-light": `color-mix(in srgb, ${tema.primary} 38%, white)`,
   } as CSSProperties
   return (
     <div className="flex min-h-dvh flex-col bg-frame lg:flex-row" style={estilo}>

@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils"
 const ESTILO: Record<string, string> = {
   activo: "bg-club-soft text-club",
   lesionado: "bg-warn-soft text-warn",
+  inactivo: "bg-subtle text-ink-secondary",
   retirado: "bg-subtle text-ink-secondary",
   al_dia: "bg-club-soft text-club",
   aceptado: "bg-club-soft text-club",
@@ -14,6 +15,7 @@ const ESTILO: Record<string, string> = {
 const LABEL: Record<string, string> = {
   activo: "Activo",
   lesionado: "Lesionado",
+  inactivo: "Inactivo",
   retirado: "Retirado",
   al_dia: "Al día",
   aceptado: "Aceptado",

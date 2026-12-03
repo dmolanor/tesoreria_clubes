@@ -9,6 +9,8 @@ import { StatusDot } from "@/components/status-dot"
 import { JugadorAvatar } from "@/components/jugador-avatar"
 import { StateChip } from "@/components/state-chip"
 import { EstadoSelect } from "@/components/admin/estado-select"
+import { CondonarObligacion } from "@/components/condonar-obligacion"
+import { RegistrarCruce } from "@/components/tesorero/registrar-cruce"
 import { RolesEditor } from "@/components/admin/roles-editor"
 
 export default async function JugadorDetalle(props: PageProps<"/jugadores/[id]">) {
@@ -25,6 +27,7 @@ export default async function JugadorDetalle(props: PageProps<"/jugadores/[id]">
   ])
   const urls = await urlsFirmadas(sb, comprobantes.map((c) => c.archivo_path))
   const esAdmin = s.roles.includes("administrativo")
+  const esTesorero = s.roles.includes("tesorero")
   const pagadas = obligaciones.filter((x) => x.saldo === 0).length
 
   return (
@@ -51,6 +54,7 @@ export default async function JugadorDetalle(props: PageProps<"/jugadores/[id]">
             <div><dt className="text-xs text-ink-muted">Debe</dt><dd className="money mt-0.5 font-semibold text-ink">{formatCOP(cuenta.total_pendiente)}</dd></div>
             <div><dt className="text-xs text-ink-muted">{cuenta.total_vencido ? "Vencido" : "A favor"}</dt><dd className={`money mt-0.5 font-semibold ${cuenta.total_vencido ? "text-warn" : "text-club"}`}>{cuenta.total_vencido ? formatCOP(cuenta.total_vencido) : formatCOP(cuenta.saldo_a_favor)}</dd></div>
           </dl>
+          {esTesorero ? <RegistrarCruce miembroId={u.id} nombre={u.nombre} /> : null}
           {esAdmin ? (
             <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-[auto_1fr]">
               <div className="space-y-1.5">
@@ -93,7 +97,14 @@ export default async function JugadorDetalle(props: PageProps<"/jugadores/[id]">
                   <TableCell>{formatFecha(o.evento.fecha_limite, true)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatCOP(o.monto)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatCOP(o.pagado)}</TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">{o.saldo ? formatCOP(o.saldo) : "—"}</TableCell>
+                  <TableCell className="text-right font-medium tabular-nums">
+                    {o.saldo ? formatCOP(o.saldo) : "—"}
+                    {o.saldo > 0 && esTesorero ? (
+                      <span className="block">
+                        <CondonarObligacion obligacionId={o.id} saldo={o.saldo} />
+                      </span>
+                    ) : null}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -114,7 +125,7 @@ export default async function JugadorDetalle(props: PageProps<"/jugadores/[id]">
                   <div className="flex items-baseline justify-between gap-4">
                     <span className="flex flex-wrap items-center gap-2 text-[13px] text-ink-secondary">
                       <span className="money">{formatFecha(c.fecha_pago, true)}</span>
-                      <StateChip estado={c.estado} />
+                      {c.esCruce ? <span className="rounded-md bg-club-soft px-2 py-0.5 text-xs font-medium text-club">Cruce</span> : <StateChip estado={c.estado} />}
                       {href ? <a href={href} target="_blank" className="font-medium text-club hover:underline">Archivo</a> : null}
                       {s.roles.includes("tesorero") ? (
                         <Link href={`/tesorero/comprobantes/${c.id}`} className="font-medium text-club hover:underline">

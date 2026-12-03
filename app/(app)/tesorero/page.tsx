@@ -4,6 +4,10 @@ import { pageSession } from "@/lib/auth/page"
 import { bandeja, enMora, reglasDelClub, totalAceptadoMes } from "@/lib/db/tesoreria"
 import { eventosDelClub, progresoEventos } from "@/lib/db/admin"
 import { estadosDeCuenta } from "@/lib/db/cuenta"
+import { kpisClub } from "@/lib/db/kpis"
+import { egresosMes } from "@/lib/db/egresos"
+import { CATEGORIA_EGRESO_LABEL, type CategoriaEgreso } from "@/lib/db/types"
+import { TareasPendientes } from "@/components/tareas/tareas-pendientes"
 import { formatCOP, formatFecha, formatMes, hoyISO } from "@/lib/format"
 import { PendientesList } from "@/components/tesorero/pendientes-list"
 import { ProgressBar } from "@/components/progress-bar"
@@ -16,7 +20,7 @@ export default async function TesoreroHome() {
   const sb = s.supabase
   const hoy = hoyISO()
   const mesActual = `${hoy.slice(0, 7)}-01`
-  const [items, reglas, mora, eventos, progreso, resumen, cuentas, { data: conciliacion }] = await Promise.all([
+  const [items, reglas, mora, eventos, progreso, resumen, cuentas, kpis, egresos, { data: conciliacion }] = await Promise.all([
     bandeja(sb, s.club_id),
     reglasDelClub(sb, s.club_id),
     enMora(sb, s.club_id, hoy),
@@ -24,6 +28,8 @@ export default async function TesoreroHome() {
     progresoEventos(sb, s.club_id),
     totalAceptadoMes(sb, s.club_id, mesActual),
     estadosDeCuenta(sb, s.club_id),
+    kpisClub(sb, s.club_id, mesActual),
+    egresosMes(sb, s.club_id, mesActual),
     sb.from("conciliaciones").select("diferencia").eq("club_id", s.club_id).eq("mes", mesActual).maybeSingle(),
   ])
   const requieren = items.filter((c) => c.revision.requiere)
@@ -33,8 +39,14 @@ export default async function TesoreroHome() {
   const nombresReglas = new Map(reglas.map((r) => [r.id, r.nombre]))
   const moraTotal = mora.reduce((sum, m) => sum + m.monto_vencido, 0)
   const saldoAFavor = [...cuentas.values()].reduce((sum, c) => sum + c.saldo_a_favor, 0)
-  const esperadoMes = enCurso.reduce((sum, e) => sum + (progreso.get(e.id)?.monto_total ?? 0), 0)
-  const pctMes = esperadoMes > 0 ? Math.min(100, Math.round((resumen.total / esperadoMes) * 100)) : null
+  const esperadoMes = kpis.recaudo.totalEsperado
+  const pctMes = esperadoMes > 0 ? kpis.recaudo.pct : null
+  const porCategoria = new Map<CategoriaEgreso, number>()
+  for (const e of egresos.items) {
+    if (e.anulado_en || e.comprobante_id) continue
+    porCategoria.set(e.categoria, (porCategoria.get(e.categoria) ?? 0) + e.monto)
+  }
+  const topCategorias = [...porCategoria.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3)
 
   return (
     <div className="space-y-8">
@@ -138,6 +150,7 @@ export default async function TesoreroHome() {
           <ActivityPanel />
         </div>
 
+        <div className="space-y-8">
         <section aria-label="En mora">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="text-[15px] font-semibold text-ink">En mora ({mora.length})</h2>
@@ -158,7 +171,30 @@ export default async function TesoreroHome() {
             </ul>
           )}
         </section>
+
+        <section aria-label="Egresos del mes">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-[15px] font-semibold text-ink">Egresos de {formatMes(mesActual).toLowerCase()}</h2>
+            <Link href="/egresos" className="text-[13px] font-medium text-club hover:underline focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">Ver todos</Link>
+          </div>
+          <p className="money mt-2 text-xl font-bold text-ink">{formatCOP(egresos.total)}</p>
+          {topCategorias.length === 0 ? (
+            <p className="mt-1 text-sm text-muted-foreground">Sin egresos registrados este mes.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-border">
+              {topCategorias.map(([cat, monto]) => (
+                <li key={cat} className="flex items-baseline justify-between gap-4 py-1.5 text-sm">
+                  <span className="text-ink-secondary">{CATEGORIA_EGRESO_LABEL[cat]}</span>
+                  <span className="money font-medium text-ink">{formatCOP(monto)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        </div>
       </div>
+
+      <TareasPendientes clubId={s.club_id} />
     </div>
   )
 }

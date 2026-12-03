@@ -1,5 +1,7 @@
 import { pageSession } from "@/lib/auth/page"
 import { ClubConfigForm } from "@/components/admin/club-config-form"
+import { TarifasEstado } from "@/components/admin/tarifas-estado"
+import { tarifasDelClub } from "@/lib/db/admin"
 import { RolesEditor } from "@/components/admin/roles-editor"
 import { JugadorAvatar } from "@/components/jugador-avatar"
 import { StateChip } from "@/components/state-chip"
@@ -16,6 +18,7 @@ export default async function ConfiguracionClubPage() {
   if (!club) throw new Error("Club no encontrado")
   const clubOk = club as { nombre: string; categorias: string[]; logo_path: string | null; color_acento: string }
 
+  const tarifas = await tarifasDelClub(sb, s.club_id)
   const { data: miembros, error } = await sb.from("miembros").select("*").eq("club_id", s.club_id).order("nombre")
   if (error) throw error
   const lista = miembros ?? []
@@ -34,6 +37,16 @@ export default async function ConfiguracionClubPage() {
         <h2 className="text-[15px] font-semibold text-ink">Identidad</h2>
         <div className="mt-3">
           <ClubConfigForm nombre={clubOk.nombre} categorias={clubOk.categorias} colorAcento={clubOk.color_acento} logoUrl={logoUrl} />
+        </div>
+      </section>
+
+      <hr className="border-border" />
+
+      <section>
+        <h2 className="text-[15px] font-semibold text-ink">Tarifas por estado</h2>
+        <p className="mt-0.5 text-sm text-ink-secondary">Lo que paga un jugador lesionado o inactivo en vez de la mensualidad completa.</p>
+        <div className="mt-3">
+          <TarifasEstado lesionado={tarifas.lesionado ?? null} inactivo={tarifas.inactivo ?? null} />
         </div>
       </section>
 

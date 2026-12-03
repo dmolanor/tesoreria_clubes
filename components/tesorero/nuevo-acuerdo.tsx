@@ -52,7 +52,7 @@ export function NuevoAcuerdo({ jugadores }: { jugadores: JugadorDeuda[] }) {
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : cerrar())}>
       <DialogTrigger asChild>
-        <Button className="bg-raza text-white hover:bg-raza/90">
+        <Button className="bg-club text-white hover:bg-club-hover">
           <Plus /> Nuevo acuerdo
         </Button>
       </DialogTrigger>
@@ -149,6 +149,11 @@ export function NuevoAcuerdo({ jugadores }: { jugadores: JugadorDeuda[] }) {
               <div className="space-y-1.5">
                 <Label htmlFor="notas">Notas (opcional)</Label>
                 <Textarea id="notas" name="notas" value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Lo que se pactó con el jugador" />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="evidencia">Evidencia del acuerdo</Label>
+                <Input id="evidencia" name="evidencia" type="file" required accept="image/*,application/pdf" />
+                <p className="text-[13px] text-muted-foreground">Captura del mensaje o documento donde el jugador acepta las condiciones.</p>
               </div>
               <Button type="submit" disabled={pending || !obligacionId} className="w-full">
                 {pending ? "Registrando…" : "Registrar acuerdo"}

@@ -21,7 +21,7 @@ export function RolesEditor({ usuarioId, activos }: { usuarioId: string; activos
         <label key={rol} className="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-border px-3 has-checked:border-ink has-checked:font-medium">
           <input
             type="checkbox"
-            className="size-4 accent-(--raza)"
+            className="size-4 accent-club"
             defaultChecked={activos.includes(rol)}
             onChange={(e) =>
               start(async () => {

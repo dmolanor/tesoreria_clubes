@@ -30,6 +30,8 @@
   --color-club: var(--club-primary);
   --color-club-hover: var(--club-primary-hover);
   --color-club-soft: var(--club-primary-soft);
+  --color-club-light: var(--club-primary-light);
+  --color-raza-light: var(--club-primary-light);
   --color-warn: var(--status-warn);
   --color-warn-soft: var(--status-warn-soft);
   --color-danger: var(--status-danger);
@@ -62,6 +64,7 @@
   --club-primary: #059669;
   --club-primary-hover: #047857;
   --club-primary-soft: #ecfdf5;
+  --club-primary-light: color-mix(in srgb, var(--club-primary) 38%, white);
   --status-warn: #d97706;
   --status-warn-soft: #fffbeb;
   --status-danger: #dc2626;
