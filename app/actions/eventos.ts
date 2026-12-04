@@ -7,7 +7,7 @@ import type { AlcanceCobro, TipoCobro } from "@/lib/db/types"
 
 export async function crearEventoAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   return runAction(async () => {
-    const s = await requireRole("administrativo")
+    const s = await requireRole("administrativo", "tesorero")
     const alcance = String(formData.get("alcance")) as AlcanceCobro
     const fecha_limite = String(formData.get("fecha_limite") ?? "")
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha_limite)) throw new DomainError("Elige la fecha límite")

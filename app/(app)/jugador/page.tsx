@@ -29,6 +29,13 @@ export default async function JugadorHome() {
     cobrosDelAño(sb, s.club_id, s.usuario.id, año),
   ])
   const ultimo = comprobantes[0]
+  const porPagar = obligaciones
+    .filter((o) => o.saldo > 0)
+    .sort((a, b) => a.evento.fecha_limite.localeCompare(b.evento.fecha_limite))
+  const ordenadas = [...obligaciones].sort((a, b) => {
+    const grupo = (o: (typeof obligaciones)[number]) => (o.saldo === 0 ? 2 : o.evento.fecha_limite < hoy ? 0 : 1)
+    return grupo(a) - grupo(b) || a.evento.fecha_limite.localeCompare(b.evento.fecha_limite)
+  })
 
   return (
     <div className="space-y-5">
@@ -84,6 +91,35 @@ export default async function JugadorHome() {
 
       <TareasJugador tareas={tareas} />
 
+      {porPagar.length ? (
+        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="text-[15px] font-semibold text-ink">Por pagar</h2>
+            <p className="money text-sm font-bold text-ink">{formatCOP(porPagar.reduce((s, o) => s + o.saldo, 0))}</p>
+          </div>
+          <ul className="mt-1 divide-y divide-border">
+            {porPagar.map((o) => (
+              <li key={o.id} className="flex items-center gap-3 py-2.5">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-ink">{o.evento.nombre}</span>
+                  <span className="text-xs text-ink-muted">
+                    {o.evento.fecha_limite < hoy ? "Venció el " : "Vence el "}
+                    <span className="tabular-nums">{formatFecha(o.evento.fecha_limite, true)}</span> ({relativoVencimiento(o.evento.fecha_limite, hoy)})
+                  </span>
+                </span>
+                {o.evento.fecha_limite < hoy ? (
+                  <span className="shrink-0 rounded-md bg-warn-soft px-1.5 py-0.5 text-xs font-medium text-warn">Vencido</span>
+                ) : (
+                  <span className="shrink-0 rounded-md bg-subtle px-1.5 py-0.5 text-xs font-medium text-ink-secondary">Pendiente</span>
+                )}
+                <span className="money w-24 shrink-0 text-right text-sm font-bold text-ink">{formatCOP(o.saldo)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[13px] text-ink-secondary">Sube tu comprobante con el botón de arriba y la tesorería lo aplica a estos cobros.</p>
+        </section>
+      ) : null}
+
       <CalendarioPagos año={año} meses={calendario.meses} hoy={hoy} />
 
       <Card>
@@ -101,7 +137,7 @@ export default async function JugadorHome() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {obligaciones.map((o) => (
+              {ordenadas.map((o) => (
                 <TableRow key={o.id}>
                   <TableCell>
                     <StatusDot estado={o.saldo === 0 ? "al_dia" : o.evento.fecha_limite < hoy ? "mora" : "pendiente"} className="mr-2" />

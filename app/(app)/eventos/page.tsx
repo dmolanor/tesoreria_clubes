@@ -29,7 +29,7 @@ const COLUMNAS: SortColumns<Fila> = {
 
 export default async function EventosPage(props: PageProps<"/eventos">) {
   const s = await pageSession("administrativo", "tesorero")
-  const esAdmin = s.roles.includes("administrativo")
+  const puedeCrear = s.roles.includes("administrativo") || s.roles.includes("tesorero")
   const searchParams = await props.searchParams
   const orden = parseSort(searchParams, COLUMNAS)
   const sb = s.supabase
@@ -66,7 +66,7 @@ export default async function EventosPage(props: PageProps<"/eventos">) {
           <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-ink">Eventos de cobro</h1>
           <p className="mt-0.5 text-sm text-ink-secondary">Activos primero, por vencimiento</p>
         </div>
-        {esAdmin ? <NuevoEvento jugadores={jugadores} categorias={categorias} /> : null}
+        {puedeCrear ? <NuevoEvento jugadores={jugadores} categorias={categorias} /> : null}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <AnioFilter anios={anios} actual={anio} pathname="/eventos" params={{ orden: orden?.col, dir: orden?.dir }} />
