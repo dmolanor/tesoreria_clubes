@@ -27,6 +27,8 @@ import { cn } from "@/lib/utils"
 interface Fila {
   u: Miembro
   c: Cuenta | undefined
+  dias: number
+  cobrosVencidos: number
 }
 
 const RANGO_CUENTA = { al_dia: 0, pendiente: 1, mora: 2 } as const
@@ -47,6 +49,16 @@ const COLUMNAS: SortColumns<Fila> = {
     kind: "number",
     value: (f) => saldo(f.c),
     dirText: { desc: "de mayor a menor deuda", asc: "con el mayor saldo a favor primero" },
+  },
+  dias: {
+    kind: "number",
+    value: (f) => f.dias,
+    dirText: { desc: "con la deuda más antigua primero", asc: "con la deuda más reciente primero" },
+  },
+  cobros: {
+    kind: "number",
+    value: (f) => f.cobrosVencidos,
+    dirText: { desc: "con más cobros vencidos primero", asc: "con menos cobros vencidos primero" },
   },
   estado: {
     kind: "number",
@@ -87,7 +99,10 @@ export default async function JugadoresPage(props: PageProps<"/jugadores">) {
   const conteoCuenta = (e: string) => listaBase.filter((u) => (cuentas.get(u.id)?.estado ?? "al_dia") === e).length
   const orden = parseSort(searchParams, COLUMNAS)
   const filas = sortRows(
-    lista.map((u) => ({ u, c: cuentas.get(u.id) })),
+    lista.map((u) => {
+      const m = moraPor.get(u.id)
+      return { u, c: cuentas.get(u.id), dias: m ? diasEntre(m.desde, hoy) : 0, cobrosVencidos: m?.vencidas ?? 0 }
+    }),
     COLUMNAS,
     orden,
   )
@@ -171,11 +186,15 @@ export default async function JugadoresPage(props: PageProps<"/jugadores">) {
                 {head("categoria", "Categoría")}
                 {head("cuenta", "Cuenta")}
                 {head("saldo", "Saldo", "right")}
+                {head("dias", "Días en mora", "right")}
+                {head("cobros", "Cobros vencidos", "right")}
                 {head("estado", "Estado")}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filas.map(({ u, c }) => (
+              {filas.map((f) => {
+                const { u, c } = f
+                return (
                 <TableRow key={u.id} className={u.estado === "retirado" ? "text-muted-foreground" : undefined}>
                   <TableCell>
                     <Link href={`/jugadores/${u.id}`} className="flex items-center gap-2.5 font-medium hover:underline">
@@ -201,18 +220,18 @@ export default async function JugadoresPage(props: PageProps<"/jugadores">) {
                   <TableCell className="text-right tabular-nums">
                     {c?.total_pendiente ? formatCOP(c.total_pendiente) : c?.saldo_a_favor ? null : "—"}
                     {moraPor.get(u.id) ? (
-                      <span className="block text-xs font-medium text-warn">
-                        {formatCOP(moraPor.get(u.id)!.monto_vencido)} vencido · {diasEntre(moraPor.get(u.id)!.desde, hoy)} días · {moraPor.get(u.id)!.vencidas}{" "}
-                        {moraPor.get(u.id)!.vencidas === 1 ? "cobro" : "cobros"}
-                      </span>
+                      <span className="block text-xs font-medium text-warn">{formatCOP(moraPor.get(u.id)!.monto_vencido)} vencido</span>
                     ) : null}
                     {c?.saldo_a_favor ? <span className="block text-[13px] text-muted-foreground">{formatCOP(c.saldo_a_favor)} a favor</span> : null}
                   </TableCell>
+                  <TableCell className="money text-right font-medium text-warn">{f.dias > 0 ? f.dias : "—"}</TableCell>
+                  <TableCell className="money text-right">{f.cobrosVencidos > 0 ? f.cobrosVencidos : "—"}</TableCell>
                   <TableCell>
                     {esAdmin ? <EstadoSelect key={`${u.id}-${u.estado}`} usuarioId={u.id} estado={u.estado} /> : <StateChip estado={u.estado} />}
                   </TableCell>
                 </TableRow>
-              ))}
+                )
+              })}
             </TableBody>
           </Table>
         </CardContent>
