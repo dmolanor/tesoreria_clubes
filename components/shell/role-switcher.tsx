@@ -1,11 +1,10 @@
 "use client"
 
-import Link from "next/link"
 import type { Rol } from "@/lib/db/types"
 
 const LABEL: Record<Rol, string> = { jugador: "Jugador", tesorero: "Tesorero", administrativo: "Admin" }
 
-/** Segmented control: solo aparece si la persona tiene más de un rol. Cada opción es un enlace a /cambiar-rol, que fija la cookie y redirige en la misma respuesta. */
+/** Segmented control: solo aparece si la persona tiene más de un rol. Cada opción es un enlace común (no del router de Next) a /cambiar-rol, para que el navegador procese el redirect y guarde la cookie como navegación completa. */
 export function RoleSwitcher({ roles, activo }: { roles: Rol[]; activo: Rol }) {
   if (roles.length < 2) return null
   return (
@@ -21,16 +20,15 @@ export function RoleSwitcher({ roles, activo }: { roles: Rol[]; activo: Rol }) {
             {LABEL[rol]}
           </span>
         ) : (
-          <Link
+          <a
             key={rol}
             role="tab"
             aria-selected={false}
-            prefetch={false}
             href={`/cambiar-rol?rol=${rol}`}
             className="flex h-9 items-center rounded-md px-3 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none sm:h-8"
           >
             {LABEL[rol]}
-          </Link>
+          </a>
         ),
       )}
     </div>
