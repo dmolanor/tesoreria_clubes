@@ -2,7 +2,9 @@ import Link from "next/link"
 import { pageSession } from "@/lib/auth/page"
 import { categoriasDelClub, jugadoresDelClub } from "@/lib/db/admin"
 import { estadosDeCuenta } from "@/lib/db/cuenta"
-import { formatCOP } from "@/lib/format"
+import { formatCOP, hoyISO } from "@/lib/format"
+import { aniosDisponibles, parseAnio } from "@/lib/anio"
+import { AnioFilter } from "@/components/anio-filter"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table"
 import { StatusDot } from "@/components/status-dot"
@@ -63,7 +65,12 @@ export default async function JugadoresPage(props: PageProps<"/jugadores">) {
     estadosDeCuenta(sb, s.club_id),
   ])
   const filtro = typeof categoria === "string" && categorias.includes(categoria) ? categoria : null
-  const lista = filtro ? todos.filter((u) => u.categoria === filtro) : todos
+  const { data: obs } = await sb.from("obligaciones").select("miembro_id, eventos_cobro!inner(fecha_limite)").eq("club_id", s.club_id)
+  const anios = aniosDisponibles((obs ?? []).map((o) => o.eventos_cobro.fecha_limite), hoyISO())
+  const anio = parseAnio(searchParams.anio, anios, "todos")
+  const conActividad = anio === "todos" ? null : new Set((obs ?? []).filter((o) => Number(o.eventos_cobro.fecha_limite.slice(0, 4)) === anio).map((o) => o.miembro_id))
+  const porAnio = conActividad ? todos.filter((u) => conActividad.has(u.id)) : todos
+  const lista = filtro ? porAnio.filter((u) => u.categoria === filtro) : porAnio
   const orden = parseSort(searchParams, COLUMNAS)
   const filas = sortRows(
     lista.map((u) => ({ u, c: cuentas.get(u.id) })),
@@ -72,6 +79,7 @@ export default async function JugadoresPage(props: PageProps<"/jugadores">) {
   )
   const conOrden = (p: { categoria?: string }) => {
     const qs = new URLSearchParams(p)
+    if (anio !== "todos") qs.set("anio", String(anio))
     if (orden) {
       qs.set("orden", orden.col)
       qs.set("dir", orden.dir)
@@ -80,7 +88,7 @@ export default async function JugadoresPage(props: PageProps<"/jugadores">) {
     return q ? `/jugadores?${q}` : "/jugadores"
   }
   const head = (col: keyof typeof COLUMNAS & string, label: string, align?: "right") => (
-    <SortableHead col={col} label={label} column={COLUMNAS[col]} sort={orden} pathname="/jugadores" params={{ categoria: filtro ?? undefined }} align={align} />
+    <SortableHead col={col} label={label} column={COLUMNAS[col]} sort={orden} pathname="/jugadores" params={{ categoria: filtro ?? undefined, anio: anio === "todos" ? undefined : String(anio) }} align={align} />
   )
   const cuenta = (cat: string, estado: string) => todos.filter((u) => u.categoria === cat && u.estado === estado).length
 
@@ -101,6 +109,9 @@ export default async function JugadoresPage(props: PageProps<"/jugadores">) {
               </div>
             </CardAction>
           ) : null}
+          <div className="pt-3">
+            <AnioFilter anios={anios} actual={anio} pathname="/jugadores" params={{ categoria: filtro ?? undefined, anio: anio === "todos" ? undefined : String(anio) }} />
+          </div>
           <div className="flex gap-1 pt-2">
             {["Todos", ...categorias].map((c) => {
               const activo = (filtro ?? "Todos") === c

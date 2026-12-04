@@ -1,7 +1,9 @@
 import Link from "next/link"
 import { pageSession } from "@/lib/auth/page"
 import { bandeja, reglasDelClub } from "@/lib/db/tesoreria"
-import { formatCOP, formatFecha } from "@/lib/format"
+import { formatCOP, formatFecha, hoyISO } from "@/lib/format"
+import { aniosDisponibles, parseAnio, type AnioFiltro } from "@/lib/anio"
+import { AnioFilter } from "@/components/anio-filter"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { JugadorAvatar } from "@/components/jugador-avatar"
 import { ComprobantesWorkspace, type DetalleComprobante } from "@/components/tesorero/comprobantes-workspace"
@@ -19,9 +21,10 @@ type Filtro = (typeof FILTROS)[number]["v"]
 export default async function ComprobantesPage(props: PageProps<"/tesorero/comprobantes">) {
   const s = await pageSession("tesorero")
   const sb = s.supabase
-  const { estado: raw } = await props.searchParams
+  const { estado: raw, anio: rawAnio } = await props.searchParams
   const estado: Filtro = FILTROS.some((f) => f.v === raw) ? (raw as Filtro) : "pendiente"
 
+  let anioFiltro: React.ReactNode = null
   let contenido: React.ReactNode
   if (estado === "pendiente") {
     const [items, reglas] = await Promise.all([bandeja(sb, s.club_id), reglasDelClub(sb, s.club_id)])
@@ -60,7 +63,10 @@ export default async function ComprobantesPage(props: PageProps<"/tesorero/compr
     )
     contenido = <ComprobantesWorkspace items={items} detalles={detalles} />
   } else {
-    const { data, error } = await sb
+    const { data: fechas } = await sb.from("comprobantes").select("fecha_pago").eq("club_id", s.club_id).eq("estado", estado)
+    const aniosHist = aniosDisponibles((fechas ?? []).map((f) => f.fecha_pago), hoyISO())
+    const anioHist: AnioFiltro = parseAnio(rawAnio, aniosHist, "todos")
+    let qHist = sb
       .from("comprobantes")
       .select(
         "id, monto, fecha_pago, motivo_rechazo, jugador:miembros!comprobantes_club_id_miembro_id_fkey(nombre), revisor:miembros!comprobantes_club_id_revisado_por_fkey(nombre)",
@@ -69,7 +75,10 @@ export default async function ComprobantesPage(props: PageProps<"/tesorero/compr
       .eq("estado", estado)
       .order("created_at", { ascending: false })
       .limit(200)
+    if (anioHist !== "todos") qHist = qHist.gte("fecha_pago", `${anioHist}-01-01`).lt("fecha_pago", `${anioHist + 1}-01-01`)
+    const { data, error } = await qHist
     if (error) throw error
+    anioFiltro = <AnioFilter anios={aniosHist} actual={anioHist} pathname="/tesorero/comprobantes" params={{ estado }} />
     contenido = (
       <Table>
         <TableHeader>
@@ -121,6 +130,7 @@ export default async function ComprobantesPage(props: PageProps<"/tesorero/compr
           ))}
         </div>
       </div>
+      {anioFiltro}
       <div className="overflow-x-auto">{contenido}</div>
     </div>
   )

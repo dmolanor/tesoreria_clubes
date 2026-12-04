@@ -1,4 +1,5 @@
 import "server-only"
+import { cache } from "react"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { createClient, type Supabase } from "@/lib/supabase/server"
@@ -38,8 +39,12 @@ export class ForbiddenError extends Error {}
 
 const ORDEN: Rol[] = ["tesorero", "administrativo", "jugador"]
 
-/** Devuelve la sesión o redirige: sin login → /login; sin membresía activa → /sin-acceso. */
-export async function getSession(): Promise<Session> {
+/**
+ * Devuelve la sesión o redirige: sin login → /login; sin membresía activa → /sin-acceso.
+ * Con `cache()` de React: layout, sidebar y página lo piden en la misma navegación
+ * y la consulta a Auth + miembros se hace una sola vez por request.
+ */
+export const getSession = cache(async function getSession(): Promise<Session> {
   const supabase = await createClient()
   const { data } = await supabase.auth.getClaims()
   const userId = data?.claims?.sub
@@ -68,7 +73,7 @@ export async function getSession(): Promise<Session> {
     roles,
     rolActivo: rolPedido && roles.includes(rolPedido) ? rolPedido : roles[0],
   }
-}
+})
 
 /** Para server actions: la persona debe tener alguno de los roles (RLS lo vuelve a verificar). */
 export async function requireRole(...permitidos: Rol[]): Promise<Session> {

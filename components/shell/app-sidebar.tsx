@@ -29,8 +29,12 @@ async function cuentasDemo(clubId: string): Promise<{ destacados: DemoUser[]; re
   return { destacados, resto }
 }
 
-export async function AppSidebar({ session }: { session: Session }) {
-  const pendientes = session.roles.includes("tesorero") ? await conteoPendientes(session.supabase, session.club_id) : 0
+export async function AppSidebar({ session, logoUrl }: { session: Session; logoUrl?: string | null }) {
+  // En paralelo: antes estas consultas iban en serie y bloqueaban cada navegación.
+  const [pendientes, demo] = await Promise.all([
+    session.roles.includes("tesorero") ? conteoPendientes(session.supabase, session.club_id) : Promise.resolve(0),
+    DEMO_MODE ? cuentasDemo(session.club_id) : Promise.resolve(null),
+  ])
 
   const nav: Record<Session["rolActivo"], { main: NavItem[]; config: NavItem[] }> = {
     jugador: { main: [{ href: "/jugador", label: "Inicio", icon: "home" }], config: [] },
@@ -59,10 +63,7 @@ export async function AppSidebar({ session }: { session: Session }) {
     },
   }
   const { main, config } = nav[session.rolActivo]
-  const demo = DEMO_MODE ? await cuentasDemo(session.club_id) : null
   const iniciales = session.clubNombre.split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase()
-  const { data: club } = await session.supabase.from("clubes").select("logo_path").eq("id", session.club_id).maybeSingle()
-  const logoUrl = club?.logo_path ? session.supabase.storage.from("logos").getPublicUrl(club.logo_path).data.publicUrl : null
   const marca = logoUrl ? (
     // eslint-disable-next-line @next/next/no-img-element -- logo del club desde Storage público
     <img src={logoUrl} alt="" className="size-9 shrink-0 rounded-md border border-border object-cover" />

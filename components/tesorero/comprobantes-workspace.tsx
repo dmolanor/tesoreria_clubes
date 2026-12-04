@@ -35,7 +35,8 @@ export function ComprobantesWorkspace({
   const detalle = detalles[seleccionado.id]
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+    <div className="grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-0">
+      <div className="lg:border-r lg:border-border lg:pr-6">
       <ul className="divide-y divide-border" aria-label="Comprobantes pendientes">
         {items.map((c) => {
           const activo = c.id === seleccionado.id
@@ -64,8 +65,9 @@ export function ComprobantesWorkspace({
           )
         })}
       </ul>
+      </div>
 
-      <section className="lg:sticky lg:top-6" aria-label={`Detalle de ${seleccionado.miembro}`}>
+      <section className="border-t border-border pt-5 lg:sticky lg:top-6 lg:border-t-0 lg:pt-0 lg:pl-8" aria-label={`Detalle de ${seleccionado.miembro}`}>
         <div className="flex items-start gap-3">
           <JugadorAvatar nombre={seleccionado.miembro} className="mt-0.5 size-9 text-[13px]" />
           <div className="min-w-0 flex-1">
