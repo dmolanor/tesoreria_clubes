@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { Settings } from "lucide-react"
 import { pageSession } from "@/lib/auth/page"
 import { cuadreParaLote, totalAceptadoMes } from "@/lib/db/tesoreria"
 import { egresosMes } from "@/lib/db/egresos"
@@ -34,7 +35,16 @@ export default async function ConciliacionPage(props: PageProps<"/tesorero/conci
   const anterior = historial?.find((c) => c.mes < mes)
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] leading-tight font-bold tracking-[-0.02em] text-ink">Conciliación</h1>
+          <p className="mt-0.5 text-sm text-ink-secondary">Cierre del mes contra el extracto del banco</p>
+        </div>
+        <Link href="/tesorero/reglas" className="inline-flex h-10 items-center gap-2 rounded-md border border-border bg-surface px-3.5 text-sm font-medium text-ink hover:bg-subtle focus-visible:ring-2 focus-visible:ring-club focus-visible:ring-offset-2 focus-visible:outline-none">
+          <Settings className="size-4" /> Reglas de conciliación
+        </Link>
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>Conciliación mensual</CardTitle>

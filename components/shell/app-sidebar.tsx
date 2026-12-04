@@ -50,7 +50,7 @@ export async function AppSidebar({ session, logoUrl }: { session: Session; logoU
         { href: "/tesorero/conciliacion", label: "Conciliación", icon: "conciliacion" },
         { href: "/egresos", label: "Egresos", icon: "egresos" },
       ],
-      config: [{ href: "/tesorero/reglas", label: "Reglas de conciliación", icon: "settings" }],
+      config: [],
     },
     administrativo: {
       main: [

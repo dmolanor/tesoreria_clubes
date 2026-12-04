@@ -12,6 +12,8 @@ export interface DemoUser {
 /** Solo modo demo: cambia a otra cuenta demo (sesión real de Supabase, RLS aplica igual). */
 export function DemoSwitcher({ users, currentId }: { users: { destacados: DemoUser[]; resto: DemoUser[] }; currentId: string }) {
   const form = useRef<HTMLFormElement>(null)
+  // En un club real no hay cuentas demo: no mostrar un selector vacío.
+  if (users.destacados.length + users.resto.length === 0) return null
   return (
     <form ref={form} action={cambiarCuentaDemo} className="flex items-center gap-2">
       <label htmlFor="demo-user" className="label-caps hidden sm:inline">
