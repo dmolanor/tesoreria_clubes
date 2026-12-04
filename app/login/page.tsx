@@ -39,12 +39,12 @@ export default async function LoginPage(props: PageProps<"/login">) {
       <Card>
         <CardHeader>
           <CardTitle>Entrar</CardTitle>
-          <CardDescription>Para miembros invitados por el club. Te enviamos un enlace a tu correo, sin contraseñas.</CardDescription>
+          <CardDescription>Para miembros invitados por el club. Te enviamos un código a tu correo, sin contraseñas.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {error === "enlace" ? (
             <p role="alert" className="text-[13px] font-medium text-warn">
-              El enlace ya se usó o venció. Pide uno nuevo.
+              El enlace o código ya se usó o venció. Pide uno nuevo.
             </p>
           ) : null}
           <MagicLinkForm />

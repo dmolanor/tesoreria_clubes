@@ -1,0 +1,45 @@
+<!--
+  Plantilla "Magic Link" para Supabase Dashboard → Authentication → Email Templates → Magic Link.
+  Asunto sugerido: Tu enlace para entrar a la tesorería del club
+
+  Usa token_hash (no el enlace por defecto): así el correo se puede abrir en cualquier
+  dispositivo o navegador, no solo en el mismo donde se pidió. La app ya lo soporta
+  en app/auth/confirm/route.ts.
+-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;padding:32px 16px;font-family:Arial,Helvetica,sans-serif;">
+  <tr>
+    <td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;padding:32px;">
+        <tr>
+          <td style="font-size:20px;font-weight:700;color:#0f172a;padding-bottom:8px;">Tu enlace para entrar</td>
+        </tr>
+        <tr>
+          <td style="font-size:14px;line-height:1.55;color:#475569;padding-bottom:16px;">
+            Escribe este código en la pantalla de ingreso. No necesitas abrir ningún enlace.
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding-bottom:24px;">
+            <span style="display:inline-block;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:14px 28px;font-size:28px;font-weight:700;letter-spacing:8px;color:#0f172a;">{{ .Token }}</span>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding-bottom:24px;">
+            <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=magiclink" style="display:inline-block;background:#059669;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;padding:12px 28px;border-radius:6px;">O entra con este enlace</a>
+          </td>
+        </tr>
+        <tr>
+          <td style="font-size:12px;line-height:1.55;color:#94a3b8;">
+            Si el botón no funciona, copia y pega este enlace en tu navegador:<br />
+            <span style="color:#475569;word-break:break-all;">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=magiclink</span>
+          </td>
+        </tr>
+        <tr>
+          <td style="font-size:12px;line-height:1.55;color:#94a3b8;padding-top:16px;">
+            Si no pediste este enlace, ignora este correo.
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>

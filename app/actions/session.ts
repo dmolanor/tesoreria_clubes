@@ -3,13 +3,12 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
-import { DEMO_MODE, ROL_COOKIE, ROL_HOME, getSession } from "@/lib/auth/session"
+import { DEMO_MODE, ROL_COOKIE } from "@/lib/auth/session"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { origenDeLaPeticion } from "@/lib/auth/invitar"
 import { correoValido, esCorreoSinCuenta, normalizarCorreo } from "@/lib/invitaciones"
 import type { ActionResult } from "@/lib/action-result"
-import type { Rol } from "@/lib/db/types"
 
 const COOKIE_OPTS = { path: "/", httpOnly: true, sameSite: "lax" as const, maxAge: 60 * 60 * 24 * 30 }
 // Recuerda que ya se escribió la clave demo, para cambiar de cuenta sin volver a pedirla.
@@ -29,12 +28,16 @@ function demoCookieValida(valor: string | undefined) {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
-/** Selector de rol: cambia el contexto completo (navegación + inicio). */
-export async function cambiarRol(rol: Rol) {
-  const s = await getSession()
-  if (!s.roles.includes(rol)) throw new Error("No tienes ese rol")
-  ;(await cookies()).set(ROL_COOKIE, rol, COOKIE_OPTS)
-  redirect(ROL_HOME[rol])
+/** Verifica el código de 6 dígitos del correo y abre la sesión. No abre pestañas ni depende del navegador. */
+export async function verificarCodigo(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const correo = normalizarCorreo(String(formData.get("correo") ?? ""))
+  if (!correoValido(correo)) return { ok: false, error: "Escribe un correo válido" }
+  const token = String(formData.get("codigo") ?? "").replace(/\D/g, "")
+  if (token.length < 6) return { ok: false, error: "Escribe el código que te llegó al correo" }
+  const supabase = await createClient()
+  const { error } = await supabase.auth.verifyOtp({ email: correo, token, type: "email" })
+  if (error) return { ok: false, error: "El código no es válido o ya venció. Pide uno nuevo." }
+  redirect("/")
 }
 
 /** Magic link, solo para correos que ya tienen cuenta (la administración los invita). /auth/confirm canjea el enlace. */
