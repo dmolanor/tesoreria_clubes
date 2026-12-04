@@ -10,6 +10,7 @@ import { JugadorAvatar } from "@/components/jugador-avatar"
 import { StateChip } from "@/components/state-chip"
 import { EstadoSelect } from "@/components/admin/estado-select"
 import { CondonarObligacion } from "@/components/condonar-obligacion"
+import { ExcepcionMensualidadForm, etiquetaExcepcion } from "@/components/tesorero/excepcion-mensualidad"
 import { RegistrarCruce } from "@/components/tesorero/registrar-cruce"
 import { RolesEditor } from "@/components/admin/roles-editor"
 
@@ -20,12 +21,30 @@ export default async function JugadorDetalle(props: PageProps<"/jugadores/[id]">
   const { data: u } = await sb.from("miembros").select("*").eq("id", id).eq("club_id", s.club_id).maybeSingle()
   if (!u) notFound()
   const hoy = hoyISO()
-  const [cuenta, obligaciones, comprobantes] = await Promise.all([
+  const [cuenta, obligaciones, comprobantes, excepcionRes] = await Promise.all([
     estadoCuenta(sb, s.club_id, u.id),
     obligacionesDe(sb, u.id),
     comprobantesDe(sb, { miembroId: u.id }),
+    sb.from("excepciones_mensualidad").select("*").eq("club_id", s.club_id).eq("miembro_id", u.id).eq("activa", true).maybeSingle(),
   ])
+  const excepcion = excepcionRes.data
   const urls = await urlsFirmadas(sb, comprobantes.map((c) => c.archivo_path))
+  // El motivo de cada condonación ya vive en la metadata de la bitácora: se muestra, no se adivina.
+  const { data: condonaciones } = obligaciones.length
+    ? await sb
+        .from("bitacora")
+        .select("objetivo_id, metadata, created_at")
+        .eq("club_id", s.club_id)
+        .eq("tipo", "obligacion_condonada")
+        .in("objetivo_id", obligaciones.map((o) => o.id))
+        .order("created_at", { ascending: false })
+    : { data: [] as Array<{ objetivo_id: string; metadata: unknown; created_at: string }> }
+  const condonadoPor = new Map<string, { monto: number; motivo: string }>()
+  for (const b of condonaciones ?? []) {
+    if (condonadoPor.has(b.objetivo_id)) continue
+    const meta = (b.metadata ?? {}) as { monto_condonado?: number; motivo?: string }
+    if (meta.monto_condonado) condonadoPor.set(b.objetivo_id, { monto: Number(meta.monto_condonado), motivo: meta.motivo ?? "" })
+  }
   const esAdmin = s.roles.includes("administrativo")
   const esTesorero = s.roles.includes("tesorero")
   const pagadas = obligaciones.filter((x) => x.saldo === 0).length
@@ -72,6 +91,23 @@ export default async function JugadorDetalle(props: PageProps<"/jugadores/[id]">
 
       <Card>
         <CardHeader>
+          <CardTitle>Excepción de mensualidad</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {esTesorero || esAdmin ? (
+            <ExcepcionMensualidadForm miembroId={u.id} excepcion={excepcion} />
+          ) : excepcion ? (
+            <p className="text-sm">
+              <span className="font-medium">{etiquetaExcepcion(excepcion)}</span> <span className="text-ink-secondary">— {excepcion.motivo}</span>
+            </p>
+          ) : (
+            <p className="text-sm text-muted-foreground">Sin excepción: paga la mensualidad completa.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Cobros</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
@@ -93,15 +129,29 @@ export default async function JugadorDetalle(props: PageProps<"/jugadores/[id]">
                     <Link href={`/eventos/${o.evento.id}`} className="hover:underline">
                       {o.evento.nombre}
                     </Link>
+                    {o.condonado > 0 ? (
+                      <span className="block pl-5 text-xs text-club">
+                        Condonado {formatCOP(o.condonado)} de {formatCOP(o.monto)}
+                        {o.motivo_condonacion ? <> — {o.motivo_condonacion}</> : null}
+                      </span>
+                    ) : condonadoPor.get(o.id) ? (
+                      <span className="block pl-5 text-xs text-club">
+                        Condonado {formatCOP(condonadoPor.get(o.id)!.monto)}
+                        {condonadoPor.get(o.id)!.motivo ? <> — {condonadoPor.get(o.id)!.motivo}</> : null}
+                      </span>
+                    ) : null}
+                    {o.excepcion_aplicada ? (
+                      <span className="block pl-5 text-xs text-ink-secondary">{o.excepcion_aplicada}</span>
+                    ) : null}
                   </TableCell>
                   <TableCell>{formatFecha(o.evento.fecha_limite, true)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatCOP(o.monto)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatCOP(o.pagado)}</TableCell>
                   <TableCell className="text-right font-medium tabular-nums">
                     {o.saldo ? formatCOP(o.saldo) : "—"}
-                    {o.saldo > 0 && esTesorero ? (
+                    {esTesorero && (o.saldo > 0 || o.condonado > 0) ? (
                       <span className="block">
-                        <CondonarObligacion obligacionId={o.id} saldo={o.saldo} />
+                        <CondonarObligacion obligacionId={o.id} saldo={o.saldo} condonado={o.condonado} motivoCondonacion={o.motivo_condonacion} />
                       </span>
                     ) : null}
                   </TableCell>

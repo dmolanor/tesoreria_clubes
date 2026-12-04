@@ -78,7 +78,7 @@ export default async function TesoreroHome() {
           {mora.length > 0 ? (
             <div className="mt-5 flex flex-wrap items-center gap-3 rounded-md bg-warn-soft px-4 py-3">
               <p className="text-sm"><strong className="money">{formatCOP(moraTotal)}</strong> <span className="text-ink-secondary">en mora · {mora.length} {mora.length === 1 ? "jugador" : "jugadores"}</span></p>
-              <Link href="/tesorero/mora" className="inline-flex items-center gap-1 text-sm font-semibold text-warn hover:underline focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">Revisar mora <ArrowRight className="size-4" /></Link>
+              <Link href="/jugadores?cuenta=mora" className="inline-flex items-center gap-1 text-sm font-semibold text-warn hover:underline focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">Revisar mora <ArrowRight className="size-4" /></Link>
             </div>
           ) : (
             <p className="mt-5 text-sm text-ink-secondary">Sin jugadores en mora.</p>
@@ -154,7 +154,7 @@ export default async function TesoreroHome() {
         <section aria-label="En mora">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="text-[15px] font-semibold text-ink">En mora ({mora.length})</h2>
-            <Link href="/tesorero/mora" className="text-[13px] font-medium text-club hover:underline focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">Ver todos</Link>
+            <Link href="/jugadores?cuenta=mora" className="text-[13px] font-medium text-club hover:underline focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">Ver todos</Link>
           </div>
           {mora.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Nadie en mora.</p> : (
             <ul className="mt-2 divide-y divide-border">

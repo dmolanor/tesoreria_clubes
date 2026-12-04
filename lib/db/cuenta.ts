@@ -40,6 +40,9 @@ export interface ObligacionDetalle {
   id: string
   monto: number
   pagado: number
+  condonado: number
+  motivo_condonacion: string | null
+  excepcion_aplicada: string | null
   saldo: number
   evento: { id: string; nombre: string; fecha_limite: string }
 }
@@ -48,7 +51,7 @@ export interface ObligacionDetalle {
 export async function obligacionesDe(sb: Supabase, miembroId: string): Promise<ObligacionDetalle[]> {
   const { data, error } = await sb
     .from("obligaciones")
-    .select("id, monto, pagado, eventos_cobro!inner(id, nombre, fecha_limite, estado)")
+    .select("id, monto, pagado, condonado, motivo_condonacion, excepcion_aplicada, eventos_cobro!inner(id, nombre, fecha_limite, estado)")
     .eq("miembro_id", miembroId)
     .eq("eventos_cobro.estado", "activo")
   if (error) throw error
@@ -57,7 +60,10 @@ export async function obligacionesDe(sb: Supabase, miembroId: string): Promise<O
       id: o.id,
       monto: Number(o.monto),
       pagado: Number(o.pagado),
-      saldo: Math.max(0, Number(o.monto) - Number(o.pagado)),
+      condonado: Number(o.condonado ?? 0),
+      motivo_condonacion: o.motivo_condonacion,
+      excepcion_aplicada: o.excepcion_aplicada,
+      saldo: Math.max(0, Number(o.monto) - Number(o.pagado) - Number(o.condonado ?? 0)),
       evento: { id: o.eventos_cobro.id, nombre: o.eventos_cobro.nombre, fecha_limite: o.eventos_cobro.fecha_limite },
     }))
     .sort((a, b) => b.evento.fecha_limite.localeCompare(a.evento.fecha_limite))

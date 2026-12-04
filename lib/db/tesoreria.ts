@@ -18,12 +18,12 @@ export async function pendientesPorMiembro(sb: Supabase, miembroIds: string[]) {
   if (!miembroIds.length) return porMiembro
   const { data, error } = await sb
     .from("obligaciones")
-    .select("id, miembro_id, monto, pagado, eventos_cobro!inner(id, nombre, fecha_limite, estado)")
+    .select("id, miembro_id, monto, pagado, condonado, eventos_cobro!inner(id, nombre, fecha_limite, estado)")
     .in("miembro_id", miembroIds)
     .eq("eventos_cobro.estado", "activo")
   if (error) throw error
   for (const o of data ?? []) {
-    const saldo = Number(o.monto) - Number(o.pagado)
+    const saldo = Number(o.monto) - Number(o.pagado) - Number(o.condonado ?? 0)
     if (saldo <= 0) continue
     const lista = porMiembro.get(o.miembro_id) ?? []
     lista.push({

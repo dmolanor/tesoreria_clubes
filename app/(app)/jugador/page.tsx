@@ -1,5 +1,6 @@
+import Link from "next/link"
 import { pageSession } from "@/lib/auth/page"
-import { comprobantesDe, estadoCuenta, obligacionesDe, urlsFirmadas } from "@/lib/db/cuenta"
+import { comprobantesDe, estadoCuenta, obligacionesDe } from "@/lib/db/cuenta"
 import { acuerdosDeMiembro } from "@/lib/db/acuerdos"
 import { tareasDeMiembro } from "@/lib/db/tareas"
 import { cobrosDelAño } from "@/lib/db/calendario"
@@ -27,7 +28,6 @@ export default async function JugadorHome() {
     tareasDeMiembro(sb, s.usuario.id),
     cobrosDelAño(sb, s.club_id, s.usuario.id, año),
   ])
-  const urls = await urlsFirmadas(sb, comprobantes.map((c) => c.archivo_path))
   const ultimo = comprobantes[0]
 
   return (
@@ -106,6 +106,12 @@ export default async function JugadorHome() {
                   <TableCell>
                     <StatusDot estado={o.saldo === 0 ? "al_dia" : o.evento.fecha_limite < hoy ? "mora" : "pendiente"} className="mr-2" />
                     {o.evento.nombre}
+                    {o.excepcion_aplicada ? <span className="block pl-5 text-xs text-club">{o.excepcion_aplicada}</span> : null}
+                    {o.condonado > 0 ? (
+                      <span className="block pl-5 text-xs text-ink-secondary">
+                        Condonado {formatCOP(o.condonado)}{o.motivo_condonacion ? <> — {o.motivo_condonacion}</> : null}
+                      </span>
+                    ) : null}
                   </TableCell>
                   <TableCell className="text-muted-foreground">{formatFecha(o.evento.fecha_limite, true)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatCOP(o.monto)}</TableCell>
@@ -129,17 +135,16 @@ export default async function JugadorHome() {
           ) : (
             <ul className="divide-y divide-border">
               {comprobantes.map((c) => {
-                const href = c.archivo_path ? urls.get(c.archivo_path) : undefined
                 return (
                   <li key={c.id} className="py-2.5">
-                    <div className="flex items-baseline justify-between gap-4">
+                    <Link href={`/jugador/comprobantes/${c.id}`} className="flex items-baseline justify-between gap-4 rounded-md focus-visible:ring-2 focus-visible:ring-club focus-visible:outline-none">
                       <span className="flex flex-wrap items-center gap-2 text-[13px] text-ink-secondary">
-                        <span className="money">{formatFecha(c.fecha_pago, true)}</span>
+                        <span className="tabular-nums">{formatFecha(c.fecha_pago, true)}</span>
                         {c.esCruce ? <span className="rounded-md bg-club-soft px-2 py-0.5 text-xs font-medium text-club">Cruce</span> : <StateChip estado={c.estado} />}
-                        {href ? <a href={href} target="_blank" className="font-medium text-club hover:underline">Ver</a> : null}
+                        <span className="font-medium text-club">Ver detalle</span>
                       </span>
                       <span className="money shrink-0 text-[15px] font-bold text-ink">{formatCOP(c.monto)}</span>
-                    </div>
+                    </Link>
                     {c.estado === "aceptado" && (c.desglose.length || c.saldo_a_favor > 0) ? (
                       <ul className="mt-1.5 space-y-1">
                         {c.desglose.map((d, i) => (

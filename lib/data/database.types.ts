@@ -661,34 +661,46 @@ export type Database = {
       obligaciones: {
         Row: {
           club_id: string
+          condonado: number
+          condonado_en: string | null
           created_at: string
           estado: string | null
           evento_id: string
+          excepcion_aplicada: string | null
           id: string
           miembro_id: string
           monto: number
+          motivo_condonacion: string | null
           pagado: number
           updated_at: string
         }
         Insert: {
           club_id: string
+          condonado?: number
+          condonado_en?: string | null
           created_at?: string
           estado?: string | null
           evento_id: string
+          excepcion_aplicada?: string | null
           id?: string
           miembro_id: string
           monto: number
+          motivo_condonacion?: string | null
           pagado?: number
           updated_at?: string
         }
         Update: {
           club_id?: string
+          condonado?: number
+          condonado_en?: string | null
           created_at?: string
           estado?: string | null
           evento_id?: string
+          excepcion_aplicada?: string | null
           id?: string
           miembro_id?: string
           monto?: number
+          motivo_condonacion?: string | null
           pagado?: number
           updated_at?: string
         }
@@ -716,6 +728,50 @@ export type Database = {
           },
           {
             foreignKeyName: "obligaciones_club_id_miembro_id_fkey"
+            columns: ["club_id", "miembro_id"]
+            isOneToOne: false
+            referencedRelation: "miembros"
+            referencedColumns: ["club_id", "id"]
+          },
+        ]
+      }
+      excepciones_mensualidad: {
+        Row: {
+          activa: boolean
+          club_id: string
+          created_at: string
+          id: string
+          miembro_id: string
+          motivo: string
+          tipo: Database["public"]["Enums"]["tipo_excepcion"]
+          updated_at: string
+          valor: number | null
+        }
+        Insert: {
+          activa?: boolean
+          club_id: string
+          created_at?: string
+          id?: string
+          miembro_id: string
+          motivo: string
+          tipo: Database["public"]["Enums"]["tipo_excepcion"]
+          updated_at?: string
+          valor?: number | null
+        }
+        Update: {
+          activa?: boolean
+          club_id?: string
+          created_at?: string
+          id?: string
+          miembro_id?: string
+          motivo?: string
+          tipo?: Database["public"]["Enums"]["tipo_excepcion"]
+          updated_at?: string
+          valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "excepciones_mensualidad_club_id_miembro_id_fkey"
             columns: ["club_id", "miembro_id"]
             isOneToOne: false
             referencedRelation: "miembros"
@@ -1022,6 +1078,14 @@ export type Database = {
       cancelar_evento: { Args: { p_evento_id: string }; Returns: number }
       cancelar_tarea: { Args: { p_tarea_id: string }; Returns: undefined }
       condonar_obligacion: {
+        Args: { p_motivo: string; p_monto?: number; p_obligacion_id: string }
+        Returns: undefined
+      }
+      anular_condonacion: {
+        Args: { p_obligacion_id: string }
+        Returns: undefined
+      }
+      editar_motivo_condonacion: {
         Args: { p_motivo: string; p_obligacion_id: string }
         Returns: undefined
       }
@@ -1143,6 +1207,7 @@ export type Database = {
         | "tarea_cancelada"
         | "cruce_registrado"
       tipo_cobro: "mensualidad" | "afiliacion" | "torneo" | "uniforme" | "otro"
+      tipo_excepcion: "porcentaje" | "monto_fijo" | "exencion"
       tipo_recordatorio: "mensual" | "previo_vencimiento" | "acuerdo_pago"
       tipo_regla: "monto_exacto" | "evento_especifico" | "mas_antiguo_primero"
     }
@@ -1323,6 +1388,7 @@ export const Constants = {
         "cruce_registrado",
       ],
       tipo_cobro: ["mensualidad", "afiliacion", "torneo", "uniforme", "otro"],
+      tipo_excepcion: ["porcentaje", "monto_fijo", "exencion"],
       tipo_recordatorio: ["mensual", "previo_vencimiento", "acuerdo_pago"],
       tipo_regla: ["monto_exacto", "evento_especifico", "mas_antiguo_primero"],
     },

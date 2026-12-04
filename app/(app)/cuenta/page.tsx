@@ -4,11 +4,19 @@ import { getSession, ROL_LABEL } from "@/lib/auth/session"
 import { salir } from "@/app/actions/session"
 import { PerfilForm } from "@/components/cuenta/perfil-form"
 import { StateChip } from "@/components/state-chip"
+import { etiquetaExcepcion } from "@/components/tesorero/excepcion-mensualidad"
 
 // Configuración de usuario: lo propio (nombre y celular) para cualquier rol.
 export default async function CuentaPage() {
   const s = await getSession()
   const u = s.usuario
+  const { data: excepcion } = await s.supabase
+    .from("excepciones_mensualidad")
+    .select("*")
+    .eq("club_id", s.club_id)
+    .eq("miembro_id", u.id)
+    .eq("activa", true)
+    .maybeSingle()
   const esAdmin = s.roles.includes("administrativo")
 
   return (
@@ -38,6 +46,15 @@ export default async function CuentaPage() {
             <dt className="text-ink-secondary">Estado</dt>
             <dd><StateChip estado={u.estado} /></dd>
           </div>
+          {excepcion ? (
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="text-ink-secondary">Excepción de mensualidad</dt>
+              <dd className="text-right">
+                <span className="rounded-md bg-club-soft px-1.5 py-0.5 text-xs font-medium text-club">{etiquetaExcepcion(excepcion)}</span>{" "}
+                <span className="text-ink-secondary">— {excepcion.motivo}</span>
+              </dd>
+            </div>
+          ) : null}
           <div className="flex items-baseline justify-between gap-4">
             <dt className="text-ink-secondary">Roles</dt>
             <dd className="flex flex-wrap justify-end gap-1.5">

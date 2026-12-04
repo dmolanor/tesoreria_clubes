@@ -36,8 +36,8 @@ export async function cobrosDelAño(
   const ids = (eventos ?? []).map((e) => e.id)
   const [obligaciones, mensualidad] = await Promise.all([
     ids.length
-      ? sb.from("obligaciones").select("evento_id, monto, pagado").eq("miembro_id", miembroId).in("evento_id", ids)
-      : Promise.resolve({ data: [] as { evento_id: string; monto: number; pagado: number }[], error: null }),
+      ? sb.from("obligaciones").select("evento_id, monto, pagado, condonado").eq("miembro_id", miembroId).in("evento_id", ids)
+      : Promise.resolve({ data: [] as { evento_id: string; monto: number; pagado: number; condonado: number }[], error: null }),
     sb
       .from("eventos_cobro")
       .select("monto")
@@ -51,7 +51,7 @@ export async function cobrosDelAño(
   ])
   if (obligaciones.error) throw obligaciones.error
   if (mensualidad.error) throw mensualidad.error
-  const porEvento = new Map((obligaciones.data ?? []).map((o) => [o.evento_id, { monto: Number(o.monto), pagado: Number(o.pagado) }]))
+  const porEvento = new Map((obligaciones.data ?? []).map((o) => [o.evento_id, { monto: Number(o.monto), pagado: Number(o.pagado) + Number(o.condonado ?? 0) }]))
   const agrupables: EventoAgrupable[] = (eventos ?? []).map((e) => ({
     nombre: e.nombre,
     tipo: e.tipo,

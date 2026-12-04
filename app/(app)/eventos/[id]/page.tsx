@@ -19,7 +19,7 @@ export default async function EventoDetalle(props: PageProps<"/eventos/[id]">) {
   const { id } = await props.params
   const [{ data: e }, { data: obligaciones, error }, progreso] = await Promise.all([
     sb.from("eventos_cobro").select("*").eq("id", id).eq("club_id", s.club_id).maybeSingle(),
-    sb.from("obligaciones").select("id, miembro_id, monto, pagado, miembros(nombre)").eq("evento_id", id),
+    sb.from("obligaciones").select("id, miembro_id, monto, pagado, condonado, miembros(nombre)").eq("evento_id", id),
     progresoEventos(sb, s.club_id),
   ])
   if (error) throw error
@@ -28,7 +28,7 @@ export default async function EventoDetalle(props: PageProps<"/eventos/[id]">) {
   const p = progreso.get(e.id) ?? { total: 0, pagadas: 0, con_acuerdo: 0, recaudado: 0, monto_total: 0 }
   const esAdmin = s.roles.includes("administrativo")
   const filas = (obligaciones ?? [])
-    .map((o) => ({ ...o, monto: Number(o.monto), pagado: Number(o.pagado), nombre: o.miembros?.nombre ?? "?" }))
+    .map((o) => ({ ...o, monto: Number(o.monto), pagado: Number(o.pagado), condonado: Number(o.condonado ?? 0), nombre: o.miembros?.nombre ?? "?" }))
     .sort((a, b) => a.pagado / (a.monto || 1) - b.pagado / (b.monto || 1) || a.nombre.localeCompare(b.nombre))
 
   return (
@@ -81,7 +81,7 @@ export default async function EventoDetalle(props: PageProps<"/eventos/[id]">) {
             </TableHeader>
             <TableBody>
               {filas.map((o) => {
-                const saldo = Math.max(0, o.monto - o.pagado)
+                const saldo = Math.max(0, o.monto - o.pagado - o.condonado)
                 return (
                   <TableRow key={o.id}>
                     <TableCell>
